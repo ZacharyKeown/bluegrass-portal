@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Automation &amp; Pods Migration Blueprint — Filson Finding Aids</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--filson-purple);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-card.warn { border-top-color: var(--danger); }
+    .stat-card.gold { border-top-color: var(--filson-gold); }
+    .stat-card.sage { border-top-color: var(--filson-sage); }
+    .stat-num {
+      font-size: 30px;
+      font-weight: 900;
+      color: var(--filson-purple);
+      line-height: 1.1;
+    }
+    .stat-card.warn .stat-num { color: var(--danger); }
+    .stat-lbl {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .bp-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .bp-section h2 {
+      margin: 0 0 12px;
+      font-size: 21px;
+      color: var(--filson-purple);
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--filson-gold);
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 200px 1fr 90px;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 9px;
+      font-size: 13.5px;
+    }
+    .bar-track {
+      background: var(--surface-subtle);
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--filson-purple);
+      border-radius: 999px;
+    }
+    .bar-fill.sage { background: var(--filson-sage); }
+    .bar-fill.gold { background: var(--filson-gold); }
+    .bar-fill.orange { background: var(--filson-orange); }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+    }
+    table.schema-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    .schema-table th, .schema-table td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--surface-subtle);
+      vertical-align: top;
+    }
+    .schema-table th {
+      background: var(--surface-subtle);
+      color: var(--filson-purple);
+      font-weight: 700;
+    }
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .tier-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      background: var(--bg);
+    }
+    .tier-card h3 {
+      margin: 0 0 8px;
+      font-size: 15.5px;
+    }
+    .tier-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+    }
+    .tier-card li { margin-bottom: 5px; }
+    @media (max-width: 640px) {
+      .bar-row { grid-template-columns: 1fr 70px; }
+      .bar-row .bar-track { grid-column: 1 / -1; order: 3; }
+    }
+  </style>
+</head>
+<body>
+  <div id="proto-header"></div>
+  <main class="page-wrap" id="bp-root"></main>
+  <div id="proto-footer"></div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderChrome('bp', 'Real Audit Metrics & Pods Migration Plan');
+    const a = window.FILSON_DATA.audit;
+
+    const fieldLabels = {
+      rights: 'Rights Statement',
+      extent: 'Extent / Size',
+      scope_note: 'Scope & Content Note',
+      creator: 'Creator',
+      call_number: 'Call / Location Number',
+      bio_historical_note: 'Historical / Bio Note',
+      has_item_list: 'Item / Container List',
+      pdf_url: 'PDF Attachment / Link',
+      sources: 'Sources',
+      created_by: 'Finding Aid Author',
+      date_updated: 'Last Updated Date',
+      date_created: 'Date Created',
+      subjects: 'Linked Subject Terms',
+    };
+
+    const covBars = Object.entries(a.sample_field_coverage).map(([k, info]) => {
+      const cls = info.pct >= 85 ? 'sage' : (info.pct >= 50 ? 'gold' : 'orange');
+      return `
+        <div class="bar-row">
+          <span><strong>${escapeHtml(fieldLabels[k] || k)}</strong></span>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${info.pct}%"></div></div>
+          <span style="text-align:right; color:var(--text-muted);">${info.count}/${info.total} (${info.pct}%)</span>
+        </div>`;
+    }).join('');
+
+    const fmtBars = Object.entries(a.format_counts).map(([k, c]) => {
+      const pct = Math.round((c / a.total_entries) * 100);
+      return `
+        <div class="bar-row">
+          <span>${escapeHtml(k)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, pct * 2.1)}%"></div></div>
+          <span style="text-align:right; color:var(--text-muted);">${c} (${pct}%)</span>
+        </div>`;
+    }).join('');
+
+    const centBars = Object.entries(a.century_counts).map(([k, c]) => {
+      const pct = Math.round((c / a.total_entries) * 100);
+      return `
+        <div class="bar-row">
+          <span>${escapeHtml(k)}</span>
+          <div class="bar-track"><div class="bar-fill gold" style="width:${Math.max(2, pct * 2)}%"></div></div>
+          <span style="text-align:right; color:var(--text-muted);">${c} (${pct}%)</span>
+        </div>`;
+    }).join('');
+
+    document.getElementById('bp-root').innerHTML = `
+      <div class="breadcrumb">
+        <a href="index.html">&larr; Prototype Hub</a>
+        <span>/</span>
+        <span>Automation &amp; Pods Blueprint</span>
+      </div>
+
+      <h1 class="page-heading">
+        <span>Automation &amp; Pods Migration Blueprint</span>
+        <span class="count-pill">Audited ${escapeHtml(a.audit_date)}</span>
+      </h1>
+      <p class="page-lead">
+        Based on a real read-only audit of all <strong>${a.total_entries}</strong> entries on <a href="${escapeHtml(a.source_url)}" target="_blank" rel="noopener">filsonhistorical.org/view-all-finding-aids/</a> plus automated parsing tests across <strong>${a.sample_count}</strong> live <code>research-doc</code> pages.
+      </p>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-num">${a.total_entries}</div>
+          <div class="stat-lbl">Total finding aids indexed</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="stat-num">${a.query_string_404_count} / ${a.query_string_url_count}</div>
+          <div class="stat-lbl">Broken legacy query URLs (HTTP 404)</div>
+        </div>
+        <div class="stat-card gold">
+          <div class="stat-num">${a.encoded_space_count}</div>
+          <div class="stat-lbl">Titles with invisible NBSP/NNBSP chars</div>
+        </div>
+        <div class="stat-card gold">
+          <div class="stat-num">${a.percent_encoded_url_count}</div>
+          <div class="stat-lbl">URL slugs with percent-encoded chars</div>
+        </div>
+        <div class="stat-card sage">
+          <div class="stat-num">${a.truly_undated_count}</div>
+          <div class="stat-lbl">Truly undated titles (+${a.decade_only_count} decade-only)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">${a.lowercase_type_count}</div>
+          <div class="stat-lbl">Titles with lowercase collection types</div>
+        </div>
+      </div>
+
+      <section class="bp-section">
+        <h2>1. What We Can Automate (Tested on 20 Live Pages)</h2>
+        <p style="font-size:14.5px; color:var(--text-muted); margin:0 0 16px;">
+          Because existing <code>research-doc</code> pages already follow fairly consistent bold/label patterns (<code>Creator:</code>, <code>Location Number:</code>, <code>Size of Collection:</code>, etc.), <strong>roughly 80–85% of the migration into Pods fields can be automated</strong> with a one-time WordPress WP-CLI / Python script — reading directly from your WordPress export XML/database will be even cleaner than scraping HTML.
+        </p>
+        ${covBars}
+        <p style="font-size:12.5px; color:var(--text-muted); margin:12px 0 0;">
+          <em>Note on Subject Terms:</em> Automated parsing found linked subject terms on only <strong>1/20</strong> pages using the manuscript-database URL pattern — many collections either lack subject links or store them in plain text/PDFs. Plan a dedicated taxonomy pass (or pull from your catalog/ArchivesSpace).
+        </p>
+      </section>
+
+      <section class="bp-section">
+        <h2>2. Three-Tier Automation Breakdown</h2>
+        <div class="tier-grid">
+          <div class="tier-card" style="border-top:3px solid var(--filson-sage);">
+            <h3 style="color:#414d38;">Tier 1 — Fully Automatable</h3>
+            <ul>
+              <li>Strip invisible NBSP/NNBSP (<code>${a.encoded_space_count}</code> titles) &amp; normalize whitespace/trailing punctuation (<code>${a.trailing_punct_count}</code> titles)</li>
+              <li>Extract <code>rights</code>, <code>extent</code>, and <code>scope_note</code> (~100% hit rate in sample)</li>
+              <li>Extract <code>creator</code> &amp; <code>call_number</code> (~95% hit rate)</li>
+              <li>Extract <code>pdf_url</code> &amp; unify orange button vs. inline links (${a.sample_pdf_styles.orange_button || 0} button, ${a.sample_pdf_styles.inline_link || 0} inline in sample)</li>
+              <li>Infer <strong>Call Number Prefix</strong> taxonomy (<code>Mss. A</code>, <code>Mss. AR</code>, <code>Mss. BB</code>, <code>Mss. BD</code>, <code>PC</code>)</li>
+              <li>Parse <code>start_year</code> / <code>end_year</code> / <code>century</code> for ~95% of titles</li>
+            </ul>
+          </div>
+          <div class="tier-card" style="border-top:3px solid var(--filson-gold);">
+            <h3 style="color:#6b5608;">Tier 2 — Automated + Spot Review</h3>
+            <ul>
+              <li><strong>Material Format taxonomy</strong> inferred from title keywords (<code>18</code> of ${a.total_entries} titles fell into "Other / Unclassified")</li>
+              <li><strong>Bio / Historical notes</strong> (85% parsed) — spot-check non-standard headings</li>
+              <li><strong>Container / Item Lists</strong> (85% parsed) — convert HTML paragraphs &amp; tables into structured Pods repeatable groups or clean HTML field</li>
+              <li><strong>Title casing cleanup</strong> (${a.lowercase_type_count} lowercase collection-type entries)</li>
+              <li><strong>Decade-only &amp; bulk dates</strong> (${a.decade_only_count} decade-only, ${a.bulk_date_count} bulk, ${a.circa_date_count} circa)</li>
+            </ul>
+          </div>
+          <div class="tier-card" style="border-top:3px solid var(--danger);">
+            <h3 style="color:var(--danger);">Tier 3 — Manual Archivist Review</h3>
+            <ul>
+              <li><strong>5 broken <code>HTTP 404</code> links</strong> on <code>/view-all-finding-aids/</code> (listed below — remove or redirect)</li>
+              <li><strong>${a.truly_undated_count} undated titles</strong> — check collection body/PDF to assign dates or mark "Undated"</li>
+              <li><strong>Subject Headings taxonomy</strong> — pull authoritative LCSH/local terms from catalog rather than guessing</li>
+              <li><strong>Unparsed call numbers</strong> (~5% edge cases, e.g., unusual slash or missing label)</li>
+              <li><strong>Percent-encoded slugs</strong> (${a.percent_encoded_url_count} URLs) — clean slugs <em>with 301 redirects</em> so bookmarks don't break</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="bp-section">
+        <h2>3. Index Distribution (All ${a.total_entries} Real Entries)</h2>
+        <div class="two-col">
+          <div>
+            <h3 style="margin:0 0 10px; font-size:15px; color:var(--filson-purple);">Inferred Material Format</h3>
+            ${fmtBars}
+          </div>
+          <div>
+            <h3 style="margin:0 0 10px; font-size:15px; color:var(--filson-purple);">Primary Century (from title)</h3>
+            ${centBars}
+          </div>
+        </div>
+      </section>
+
+      <section class="bp-section">
+        <h2>4. Recommended Pods Content Type Schema</h2>
+        <p style="font-size:14px; color:var(--text-muted); margin:0 0 12px;">
+          Extend the existing <code>research-doc</code> custom post type directly in Pods (preserves all 888 existing URLs and SEO!) rather than creating a brand-new post type from scratch.
+        </p>
+        <div style="overflow-x:auto;">
+          <table class="schema-table">
+            <thead>
+              <tr><th>Field / Taxonomy</th><th>Pods Type</th><th>Required?</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>call_number</code></td><td>Plain Text</td><td>Yes</td><td>Standardized location code (e.g., <code>Mss. A A141</code>, <code>012PC27C</code>)</td></tr>
+              <tr><td><code>creator_name</code></td><td>Plain Text</td><td>Yes</td><td>Person, family, or organization responsible for records</td></tr>
+              <tr><td><code>date_display</code></td><td>Plain Text</td><td>Yes</td><td>Human-readable span (e.g., <code>1894-1944 (bulk: 1916-1919)</code>)</td></tr>
+              <tr><td><code>start_year</code> / <code>end_year</code></td><td>Number (4-digit)</td><td>No</td><td>Enables era filtering and chronological sorting</td></tr>
+              <tr><td><code>extent</code></td><td>Plain Text</td><td>Yes</td><td>Physical/digital size (e.g., <code>0.33 cu. ft.</code>, <code>154 rolls</code>)</td></tr>
+              <tr><td><code>rights_statement</code></td><td>Paragraph / WYSIWYG</td><td>Yes</td><td>Default pre-filled with Filson standard rights text</td></tr>
+              <tr><td><code>scope_content</code></td><td>WYSIWYG</td><td>Yes</td><td>Primary collection summary &amp; excerpt source</td></tr>
+              <tr><td><code>bio_historical_note</code></td><td>WYSIWYG</td><td>No</td><td>Optional biography / organizational history</td></tr>
+              <tr><td><code>container_list</code></td><td>WYSIWYG (or Repeater)</td><td>No</td><td>Box/folder inventory (searchable on Detail 2)</td></tr>
+              <tr><td><code>sources_note</code></td><td>WYSIWYG</td><td>No</td><td>Bibliographic / processing sources</td></tr>
+              <tr><td><code>finding_aid_pdf</code></td><td>File Upload (PDF)</td><td>No</td><td>Powers one consistent Download PDF CTA</td></tr>
+              <tr><td><code>processed_by</code> / <code>date_processed</code> / <code>date_revised</code></td><td>Text + Date</td><td>No</td><td>Standard administrative provenance</td></tr>
+              <tr><td><strong>Taxonomy:</strong> <code>material_format</code></td><td>Custom Taxonomy</td><td>Yes</td><td>Manuscripts, Family Papers, Photos, Architectural, etc.</td></tr>
+              <tr><td><strong>Taxonomy:</strong> <code>collection_prefix</code></td><td>Custom Taxonomy</td><td>Yes</td><td><code>Mss. A</code>, <code>Mss. AR</code>, <code>Mss. BB</code>, <code>Mss. BD</code>, <code>PC</code></td></tr>
+              <tr><td><strong>Taxonomy:</strong> <code>subject_topic</code></td><td>Custom Taxonomy</td><td>No</td><td>Powers cross-collection browsing &amp; Faceted Explorer</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bp-section">
+        <h2>5. Five Broken Links Found on Current Live Index (HTTP 404)</h2>
+        <p style="font-size:14px; color:var(--text-muted); margin:0 0 10px;">
+          All 5 raw query-string URLs listed on <code>/view-all-finding-aids/</code> returned <strong>HTTP 404</strong> on ${escapeHtml(a.audit_date)}:
+        </p>
+        <ul style="margin:0; padding-left:20px; font-size:13.5px;">
+          ${(a.query_string_check || []).map(q => `<li><strong>${escapeHtml(q.title)}</strong> &mdash; <code>${escapeHtml(q.url)}</code> <span class="badge badge-warn">HTTP ${q.http_status}</span></li>`).join('')}
+        </ul>
+      </section>
+
+      <section class="bp-section">
+        <h2>6. Suggested Rollout Plan</h2>
+        <ol style="margin:0; padding-left:20px; font-size:14.5px; line-height:1.7;">
+          <li><strong>Pick target layout(s)</strong> from V1–V4 and Detail 1–2 based on team feedback.</li>
+          <li><strong>Export WordPress XML / DB backup</strong> of <code>research-doc</code> posts from Filson's live site (works much more reliably than front-end scraping).</li>
+          <li><strong>Configure Pods fields &amp; taxonomies</strong> on a staging site extending <code>research-doc</code> (keeping existing URLs intact).</li>
+          <li><strong>Run automated migration script (dry run first)</strong> to populate Tier 1 &amp; Tier 2 fields, normalize invisible spaces, and export a CSV exception list for Tier 3 review.</li>
+          <li><strong>QA &amp; fix broken links:</strong> Resolve the 5 HTTP 404 entries, verify 301 redirects for any cleaned slugs, and train staff to enter <em>new</em> finding aids using the standardized Pods form (no more inconsistent formatting!).</li>
+        </ol>
+      </section>
+    `;
+  </script>
+</body>
+</html>

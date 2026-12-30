@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>V1: A–Z Directory — Filson Finding Aids Prototype</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .az-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+    .az-bar a, .az-bar span {
+      min-width: 30px;
+      height: 30px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .az-bar a {
+      color: var(--filson-purple);
+      background: var(--filson-purple-tint);
+    }
+    .az-bar a:hover {
+      background: var(--filson-purple);
+      color: #fff;
+    }
+    .az-bar span.empty {
+      color: #bbb5ac;
+      background: #f5f4f1;
+    }
+    .letter-section {
+      margin-bottom: 28px;
+      scroll-margin-top: 76px;
+    }
+    .letter-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--filson-gold);
+      padding-bottom: 6px;
+      margin: 0 0 8px;
+    }
+    .letter-header h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--filson-purple);
+    }
+    .letter-header .meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .dir-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .dir-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--surface-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 16px;
+    }
+    .dir-item:last-child {
+      border-bottom: none;
+    }
+    .dir-item:hover {
+      background: #faf9f6;
+    }
+    .dir-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--filson-link);
+      flex: 1 1 380px;
+    }
+    .dir-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="proto-header"></div>
+
+  <main class="page-wrap">
+    <div class="breadcrumb">
+      <a href="index.html">&larr; Prototype Hub</a>
+      <span>/</span>
+      <span>V1: Upgraded A–Z Directory</span>
+    </div>
+
+    <h1 class="page-heading">
+      <span>Finding Aids A–Z Directory</span>
+      <span class="count-pill" id="heading-count">893 collections</span>
+    </h1>
+    <p class="page-lead">
+      The closest step up from the current <code>/view-all-finding-aids/</code> page: keeps a familiar alphabetical list while adding a sticky A–Z jump bar, instant search, format filtering, and subtle Pods metadata badges.
+    </p>
+
+    <div class="concept-note">
+      <strong>Try both modes:</strong> Switch between <strong>All 893 Real Titles</strong> (real scale, highlights the 5 broken <code>404</code> legacy links found in our audit) and <strong>20 Rich Pods Samples</strong> (shows what the list looks like once Pods populates call number, extent, and PDF flags).
+    </div>
+
+    <div class="toolbar-panel">
+      <div class="toolbar-row">
+        <div class="search-input-wrap">
+          <input id="search-input" class="search-input" type="search" placeholder="Search by title, creator, or call number...">
+          <button id="clear-search" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
+        </div>
+        <select id="format-filter" class="select-ctrl" aria-label="Filter by format">
+          <option value="">All formats</option>
+        </select>
+        <div class="segmented" role="group" aria-label="Dataset mode">
+          <button id="mode-all" class="active" type="button">All 893 Titles</button>
+          <button id="mode-samples" type="button">20 Rich Samples</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="status" class="status-line"></div>
+    <nav id="az-bar" class="az-bar" aria-label="Alphabetical jump navigation"></nav>
+    <div id="directory-root"></div>
+  </main>
+
+  <div id="proto-footer"></div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderChrome('v1', 'Prototype V1 — Upgraded A–Z Directory');
+
+    const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const data = window.FILSON_DATA;
+    let mode = 'all';
+
+    const elSearch = document.getElementById('search-input');
+    const elClear = document.getElementById('clear-search');
+    const elFormat = document.getElementById('format-filter');
+    const elAz = document.getElementById('az-bar');
+    const elRoot = document.getElementById('directory-root');
+    const elStatus = document.getElementById('status');
+    const elHeadingCount = document.getElementById('heading-count');
+    const btnAll = document.getElementById('mode-all');
+    const btnSamples = document.getElementById('mode-samples');
+
+    const sampleByUrl = Object.fromEntries(data.samples.map(s => [s.url, s]));
+
+    function getRows() {
+      if (mode === 'samples') {
+        return data.samples.map(s => ({
+          title: s.title,
+          url: `detail-standard.html?id=${encodeURIComponent(s.id)}`,
+          external: false,
+          format: s.format,
+          date: s.date_span,
+          letter: s.letter,
+          call_number: s.call_number,
+          extent: s.extent,
+          has_pdf: s.has_pdf,
+          pdf_button_style: s.pdf_button_style,
+          broken: false,
+          rich: true,
+        }));
+      }
+      return data.index.map(item => {
+        const rich = sampleByUrl[item.u];
+        return {
+          title: item.t,
+          url: rich ? `detail-standard.html?id=${encodeURIComponent(rich.id)}` : item.u,
+          external: !rich,
+          format: item.f,
+          date: item.d || 'Undated',
+          letter: item.l,
+          call_number: rich ? rich.call_number : '',
+          extent: rich ? rich.extent : '',
+          has_pdf: rich ? rich.has_pdf : null,
+          pdf_button_style: rich ? rich.pdf_button_style : 'none',
+          broken: item.q === 1,
+          rich: Boolean(rich),
+        };
+      });
+    }
+
+    function populateFormats() {
+      const prev = elFormat.value;
+      const fmts = Array.from(new Set(getRows().map(r => r.format))).sort();
+      elFormat.innerHTML = '<option value="">All formats</option>' +
+        fmts.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+      if (fmts.includes(prev)) elFormat.value = prev;
+    }
+
+    function render() {
+      const q = elSearch.value.trim().toLowerCase();
+      elClear.classList.toggle('visible', q.length > 0);
+      const fmt = elFormat.value;
+
+      const all = getRows();
+      const filtered = all.filter(r => {
+        if (fmt && r.format !== fmt) return false;
+        if (q) {
+          const hay = (r.title + ' ' + r.call_number + ' ' + r.format + ' ' + r.date).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => a.title.localeCompare(b.title));
+
+      const grouped = {};
+      for (const r of filtered) {
+        const L = ALPHA.includes(r.letter) ? r.letter : '#';
+        (grouped[L] = grouped[L] || []).push(r);
+      }
+
+      elHeadingCount.textContent = `${filtered.length.toLocaleString()} collection${filtered.length === 1 ? '' : 's'}`;
+      elStatus.innerHTML = `<span>Showing <strong>${filtered.length.toLocaleString()}</strong> of ${all.length.toLocaleString()} entries${mode === 'all' ? ' &middot; Sampled entries link to the new Pods detail prototype; others link to live filsonhistorical.org.' : ''}</span>` +
+        ((q || fmt) ? `<button type="button" class="btn btn-outline btn-sm" onclick="resetFilters()">Reset filters</button>` : '');
+
+      elAz.innerHTML = ALPHA.map(L => {
+        const c = (grouped[L] || []).length;
+        return c > 0
+          ? `<a href="#letter-${L}" title="${c} collection${c === 1 ? '' : 's'}">${L}</a>`
+          : `<span class="empty" title="No entries">${L}</span>`;
+      }).join('');
+
+      if (!filtered.length) {
+        elRoot.innerHTML = `<div class="empty-state"><p style="margin:0 0 12px;"><strong>No finding aids matched your filters.</strong></p><button type="button" class="btn btn-outline" onclick="resetFilters()">Clear search &amp; filters</button></div>`;
+        return;
+      }
+
+      const sections = Object.keys(grouped).sort().map(L => {
+        const items = grouped[L].map(r => {
+          const targetAttr = r.external ? ' target="_blank" rel="noopener"' : '';
+          const badges = [
+            r.call_number ? `<span class="badge badge-call">${escapeHtml(r.call_number)}</span>` : '',
+            r.extent ? `<span class="badge badge-gold">${escapeHtml(r.extent.length > 26 ? r.extent.slice(0, 24) + '…' : r.extent)}</span>` : '',
+            formatBadge(r.format),
+            r.has_pdf === true ? pdfOrHtmlBadge(r) : (r.has_pdf === false ? pdfOrHtmlBadge(r) : ''),
+            r.broken ? `<span class="badge badge-warn" title="Query-string URL returned HTTP 404 in Dec 2026 audit">404 on live site</span>` : '',
+            r.rich && mode === 'all' ? `<span class="badge badge-html">Pods preview</span>` : '',
+          ].join('');
+          return `
+            <li class="dir-item">
+              <a class="dir-title" href="${escapeHtml(r.url)}"${targetAttr}>${escapeHtml(r.title)}</a>
+              <div class="dir-meta">${badges}</div>
+            </li>`;
+        }).join('');
+
+        return `
+          <section id="letter-${L}" class="letter-section">
+            <div class="letter-header">
+              <h2>${L}</h2>
+              <div class="meta">
+                <span>${grouped[L].length} item${grouped[L].length === 1 ? '' : 's'}</span>
+                <a href="#az-bar" style="font-size:12px;">Back to A–Z &uarr;</a>
+              </div>
+            </div>
+            <ul class="dir-list">${items}</ul>
+          </section>`;
+      }).join('');
+
+      elRoot.innerHTML = sections;
+    }
+
+    window.resetFilters = function () {
+      elSearch.value = '';
+      elFormat.value = '';
+      render();
+    };
+
+    btnAll.addEventListener('click', () => {
+      mode = 'all';
+      btnAll.classList.add('active');
+      btnSamples.classList.remove('active');
+      populateFormats();
+      render();
+    });
+    btnSamples.addEventListener('click', () => {
+      mode = 'samples';
+      btnSamples.classList.add('active');
+      btnAll.classList.remove('active');
+      populateFormats();
+      render();
+    });
+    elSearch.addEventListener('input', render);
+    elClear.addEventListener('click', () => { elSearch.value = ''; render(); elSearch.focus(); });
+    elFormat.addEventListener('change', render);
+
+    populateFormats();
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detail 2: Interactive TOC — Filson Finding Aids Prototype</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .glance-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 16px 0 24px;
+    }
+    .glance-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--filson-purple);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .glance-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      color: var(--text-soft);
+      margin-bottom: 3px;
+    }
+    .glance-val {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--filson-purple);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .toc-layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .toc-nav {
+      position: sticky;
+      top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .toc-nav h2 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+      padding: 0 8px;
+    }
+    .toc-nav a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      border-left: 3px solid transparent;
+      text-decoration: none;
+    }
+    .toc-nav a:hover {
+      background: var(--surface-subtle);
+      color: var(--filson-purple);
+    }
+    .toc-nav a.active {
+      background: var(--filson-purple-tint);
+      color: var(--filson-purple);
+      font-weight: 700;
+      border-left-color: var(--filson-gold);
+    }
+    .toc-actions {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .doc-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      scroll-margin-top: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .doc-section h2 {
+      margin: 0 0 12px;
+      font-size: 21px;
+      color: var(--filson-purple);
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--filson-gold);
+    }
+    .doc-section p {
+      margin: 0 0 12px;
+      white-space: pre-line;
+      max-width: 74ch;
+    }
+    .doc-section p:last-child { margin-bottom: 0; }
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 12px;
+    }
+    .inv-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--surface-subtle);
+      vertical-align: top;
+    }
+    .inv-table tr.box-row td {
+      background: var(--filson-purple-tint);
+      color: var(--filson-purple);
+      font-weight: 700;
+    }
+    .cite-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      font-size: 14px;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+    @media (max-width: 860px) {
+      .toc-layout { grid-template-columns: 1fr; }
+      .toc-nav { position: static; }
+    }
+    @media print {
+      #proto-header .proto-bar, .toc-nav, #sample-picker, .toolbar-panel, .no-print { display: none !important; }
+      .toc-layout { display: block; }
+      .doc-section { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div id="proto-header"></div>
+  <main class="page-wrap" id="main-root"></main>
+  <div id="proto-footer"></div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderChrome('d2', 'Detail Layout 2 — Sticky TOC & Interactive Inventory');
+    const id = new URLSearchParams(location.search).get('id');
+    const rec = getSampleById(id);
+    document.title = `${rec.title} — Detail 2 Prototype`;
+
+    const sections = [
+      { id: 'overview', label: 'Overview & Rights' },
+      { id: 'scope', label: 'Scope & Content' },
+      rec.bio_historical_note ? { id: 'history', label: 'Historical / Bio Note' } : null,
+      (rec.has_item_list && rec.item_list_rows.length) ? { id: 'inventory', label: `Container List (${rec.item_list_count})` } : null,
+      rec.sources ? { id: 'sources', label: 'Sources' } : null,
+      { id: 'cite', label: 'Cite & Access' },
+    ].filter(Boolean);
+
+    function renderInventoryRows(filter) {
+      const q = (filter || '').trim().toLowerCase();
+      const rows = (rec.item_list_rows || []).filter(r => !q || r.join(' ').toLowerCase().includes(q));
+      if (!rows.length) return `<tr><td style="padding:18px; color:var(--text-muted); text-align:center;">No inventory rows match "${escapeHtml(filter)}".</td></tr>`;
+      return rows.map(r => {
+        if (r.length > 1) return `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`;
+        const txt = r[0] || '';
+        const isBox = /^(Box|Folder|Volume|Series|Roll)\s+\d+/i.test(txt) && txt.length < 40;
+        return `<tr class="${isBox ? 'box-row' : ''}"><td>${escapeHtml(txt)}</td></tr>`;
+      }).join('');
+    }
+
+    document.getElementById('main-root').innerHTML = `
+      <div class="breadcrumb no-print">
+        <a href="index.html">&larr; Prototype Hub</a>
+        <span>/</span>
+        <a href="v4-faceted-explorer.html">Explorer</a>
+        <span>/</span>
+        <span>Detail 2: Interactive Finding Aid</span>
+      </div>
+
+      <div class="no-print">${renderSampleSwitcher(rec.id, 'detail-interactive.html')}</div>
+
+      <h1 class="page-heading">
+        <span>${escapeHtml(rec.display_title)}</span>
+      </h1>
+
+      <div class="glance-strip">
+        <div class="glance-item">
+          <div class="glance-label">Call Number</div>
+          <div class="glance-val">
+            <span style="font-family:ui-monospace,monospace; font-size:13.5px;">${escapeHtml(rec.call_number)}</span>
+            <button type="button" class="btn btn-outline btn-sm no-print" style="padding:2px 7px; font-size:11px;" onclick="copyText('${escapeHtml(rec.call_number)}', 'Call number')">Copy</button>
+          </div>
+        </div>
+        <div class="glance-item" style="border-top-color:var(--filson-gold);">
+          <div class="glance-label">Date Span</div>
+          <div class="glance-val">${escapeHtml(rec.date_span)}</div>
+        </div>
+        <div class="glance-item" style="border-top-color:var(--filson-sage);">
+          <div class="glance-label">Extent / Size</div>
+          <div class="glance-val">${escapeHtml(rec.extent)}</div>
+        </div>
+        <div class="glance-item" style="border-top-color:var(--filson-orange);">
+          <div class="glance-label">Material Format</div>
+          <div class="glance-val">${escapeHtml(rec.format)}</div>
+        </div>
+      </div>
+
+      <div class="toc-layout">
+        <aside class="toc-nav" aria-label="On this page">
+          <h2>Contents</h2>
+          ${sections.map((s, i) => `<a href="#${s.id}" data-sec="${s.id}" class="${i === 0 ? 'active' : ''}">${escapeHtml(s.label)}</a>`).join('')}
+          <div class="toc-actions">
+            ${rec.has_pdf ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(rec.pdf_url)}" target="_blank" rel="noopener">Download PDF</a>` : ''}
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print Finding Aid</button>
+            <a class="btn btn-outline btn-sm" href="detail-standard.html?id=${encodeURIComponent(rec.id)}">Compare Detail 1</a>
+            <a class="btn btn-outline btn-sm" href="${escapeHtml(rec.url)}" target="_blank" rel="noopener">Original Live Page &nearr;</a>
+          </div>
+        </aside>
+
+        <div>
+          <section id="overview" class="doc-section">
+            <h2>Overview &amp; Rights</h2>
+            <p><strong>Creator:</strong> ${escapeHtml(rec.creator || 'Not parsed')}</p>
+            <p><strong>Held by:</strong> The Filson Historical Society (${escapeHtml(rec.call_prefix)})</p>
+            <p><strong>Rights &amp; Access:</strong> ${escapeHtml(rec.rights || 'Please contact The Filson Historical Society for reproduction and access details.')}</p>
+            ${(rec.created_by || rec.date_created || rec.date_updated) ? `<p style="font-size:13.5px; color:var(--text-muted);"><strong>Finding Aid Info:</strong> ${[rec.created_by && `Created by ${rec.created_by}`, rec.date_created && `on ${rec.date_created}`, rec.date_updated && `(Last updated ${rec.date_updated})`].filter(Boolean).join(' ')}</p>` : ''}
+            <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:6px;">
+              ${(rec.subjects.length ? rec.subjects : rec.suggested_tags).map(t => `<span class="chip chip-static">${escapeHtml(t)}</span>`).join('')}
+            </div>
+          </section>
+
+          <section id="scope" class="doc-section">
+            <h2>Scope and Content Note</h2>
+            <p>${escapeHtml(rec.scope_note || 'No scope and content note parsed.')}</p>
+          </section>
+
+          ${rec.bio_historical_note ? `
+          <section id="history" class="doc-section">
+            <h2>Historical / Biographical Note</h2>
+            <p>${escapeHtml(rec.bio_historical_note)}</p>
+          </section>` : ''}
+
+          ${(rec.has_item_list && rec.item_list_rows.length) ? `
+          <section id="inventory" class="doc-section">
+            <h2>Container / Item List</h2>
+            <div class="search-input-wrap no-print" style="max-width:420px;">
+              <input id="inv-filter" class="search-input" type="search" placeholder="Filter items in this box/container list...">
+            </div>
+            <p id="inv-note" style="font-size:12.5px; color:var(--text-muted); margin-top:8px;">Showing parsed preview (${rec.item_list_rows.length} of ${rec.item_list_count} rows).</p>
+            <div style="overflow-x:auto;">
+              <table class="inv-table"><tbody id="inv-body">${renderInventoryRows('')}</tbody></table>
+            </div>
+          </section>` : ''}
+
+          ${rec.sources ? `
+          <section id="sources" class="doc-section">
+            <h2>Sources</h2>
+            <p>${escapeHtml(rec.sources)}</p>
+          </section>` : ''}
+
+          <section id="cite" class="doc-section">
+            <h2>Cite &amp; Request Access</h2>
+            <div class="segmented no-print" role="tablist" aria-label="Citation style">
+              <button type="button" class="active" data-cite="chicago">Chicago</button>
+              <button type="button" data-cite="apa">APA</button>
+              <button type="button" data-cite="mla">MLA</button>
+            </div>
+            <div id="cite-text" class="cite-box">${escapeHtml(buildCitation(rec, 'chicago'))}</div>
+            <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;" class="no-print">
+              <button type="button" class="btn btn-purple btn-sm" id="copy-cite-btn">Copy Citation</button>
+              <a class="btn btn-sage btn-sm" href="https://filsonhistorical.org/research/visit/" target="_blank" rel="noopener">Plan a Visit / Request Materials &nearr;</a>
+            </div>
+          </section>
+        </div>
+      </div>
+    `;
+
+    // Citation tabs
+    let activeCite = 'chicago';
+    const citeTextEl = document.getElementById('cite-text');
+    document.querySelectorAll('[data-cite]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-cite]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCite = btn.dataset.cite;
+        citeTextEl.textContent = buildCitation(rec, activeCite);
+      });
+    });
+    document.getElementById('copy-cite-btn').addEventListener('click', () => {
+      copyText(buildCitation(rec, activeCite), activeCite.toUpperCase() + ' citation');
+    });
+
+    // Live inventory filter
+    const invFilter = document.getElementById('inv-filter');
+    if (invFilter) {
+      const invBody = document.getElementById('inv-body');
+      invFilter.addEventListener('input', () => {
+        invBody.innerHTML = renderInventoryRows(invFilter.value);
+      });
+    }
+
+    // Scroll-spy TOC highlight
+    const tocLinks = document.querySelectorAll('.toc-nav a[data-sec]');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.isIntersecting) {
+          tocLinks.forEach(a => a.classList.toggle('active', a.dataset.sec === en.target.id));
+        }
+      });
+    }, { rootMargin: '-20% 0px -65% 0px' });
+    sections.forEach(s => {
+      const el = document.getElementById(s.id);
+      if (el) observer.observe(el);
+    });
+  </script>
+</body>
+</html>

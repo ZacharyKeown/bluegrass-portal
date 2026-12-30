@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>V2: Sortable Table — Filson Finding Aids Prototype</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+    }
+    table.fa-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .fa-table thead th {
+      background: var(--filson-purple);
+      color: #fff;
+      text-align: left;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: 12.5px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      border-bottom: 2px solid var(--filson-gold);
+    }
+    .fa-table thead th button.sort-btn {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font: inherit;
+      text-transform: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0;
+    }
+    .fa-table tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--surface-subtle);
+      vertical-align: top;
+    }
+    .fa-table tbody tr:hover {
+      background: #faf9f6;
+    }
+    .fa-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .title-cell a {
+      font-weight: 700;
+      color: var(--filson-link);
+    }
+    .sub-creator {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .page-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="proto-header"></div>
+
+  <main class="page-wrap">
+    <div class="breadcrumb">
+      <a href="index.html">&larr; Prototype Hub</a>
+      <span>/</span>
+      <span>V2: Sortable Archival Table</span>
+    </div>
+
+    <h1 class="page-heading">
+      <span>Finding Aids Catalog Table</span>
+      <span class="count-pill" id="heading-count">20 rich records</span>
+    </h1>
+    <p class="page-lead">
+      A researcher-friendly, scannable data table powered by structured Pods fields (Call Number, Format, Date Span, Extent, Access Type). Sort by any column, filter by century or format, and switch to all 893 titles to test pagination.
+    </p>
+
+    <div class="concept-note">
+      <strong>Why Pods makes this possible:</strong> Currently, Call Number, Extent, and PDF availability are buried inside individual post bodies. Once stored as separate Pods fields, WordPress can query, sort, and display them in one compact table automatically.
+    </div>
+
+    <div class="toolbar-panel">
+      <div class="toolbar-row">
+        <div class="search-input-wrap">
+          <input id="search-input" class="search-input" type="search" placeholder="Search title, creator, call number, or extent...">
+          <button id="clear-search" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
+        </div>
+        <select id="format-filter" class="select-ctrl" aria-label="Filter by format"><option value="">All formats</option></select>
+        <select id="century-filter" class="select-ctrl" aria-label="Filter by century">
+          <option value="">All centuries</option>
+          <option value="1600s">1600s</option>
+          <option value="1700s">1700s</option>
+          <option value="1800s">1800s</option>
+          <option value="1900s">1900s</option>
+          <option value="2000s">2000s</option>
+          <option value="Undated">Undated</option>
+        </select>
+        <div class="segmented" role="group" aria-label="Dataset mode">
+          <button id="mode-samples" class="active" type="button">20 Rich Samples</button>
+          <button id="mode-all" type="button">All 893 Titles</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="status" class="status-line"></div>
+
+    <div class="table-wrap">
+      <table class="fa-table">
+        <thead>
+          <tr>
+            <th><button class="sort-btn" data-sort="title">Collection Title <span class="arrow"></span></button></th>
+            <th><button class="sort-btn" data-sort="call_number">Call Number <span class="arrow"></span></button></th>
+            <th><button class="sort-btn" data-sort="format">Format <span class="arrow"></span></button></th>
+            <th><button class="sort-btn" data-sort="year">Dates <span class="arrow"></span></button></th>
+            <th><button class="sort-btn" data-sort="extent">Extent <span class="arrow"></span></button></th>
+            <th>Access</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+    <div id="pagination" class="pagination"></div>
+  </main>
+
+  <div id="proto-footer"></div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderChrome('v2', 'Prototype V2 — Sortable Archival Table');
+    const data = window.FILSON_DATA;
+    const sampleByUrl = Object.fromEntries(data.samples.map(s => [s.url, s]));
+
+    let mode = 'samples';
+    let sortKey = 'title';
+    let sortDir = 'asc';
+    let page = 1;
+    const perPage = 25;
+
+    const elSearch = document.getElementById('search-input');
+    const elClear = document.getElementById('clear-search');
+    const elFormat = document.getElementById('format-filter');
+    const elCentury = document.getElementById('century-filter');
+    const elBody = document.getElementById('table-body');
+    const elStatus = document.getElementById('status');
+    const elHeading = document.getElementById('heading-count');
+    const elPag = document.getElementById('pagination');
+    const btnSamples = document.getElementById('mode-samples');
+    const btnAll = document.getElementById('mode-all');
+
+    function getRows() {
+      if (mode === 'samples') {
+        return data.samples.map(s => ({
+          title: s.title,
+          creator: s.creator,
+          url: `detail-standard.html?id=${encodeURIComponent(s.id)}`,
+          external: false,
+          call_number: s.call_number,
+          format: s.format,
+          date_span: s.date_span,
+          year: s.start_year || 9999,
+          century: s.century,
+          extent: s.extent,
+          has_pdf: s.has_pdf,
+          pdf_button_style: s.pdf_button_style,
+          pdf_url: s.pdf_url,
+          broken: false,
+        }));
+      }
+      return data.index.map(item => {
+        const s = sampleByUrl[item.u];
+        return {
+          title: item.t,
+          creator: s ? s.creator : '',
+          url: s ? `detail-standard.html?id=${encodeURIComponent(s.id)}` : item.u,
+          external: !s,
+          call_number: s ? s.call_number : '—',
+          format: item.f,
+          date_span: item.d || 'Undated',
+          year: item.y || 9999,
+          century: item.c,
+          extent: s ? s.extent : '—',
+          has_pdf: s ? s.has_pdf : null,
+          pdf_button_style: s ? s.pdf_button_style : 'none',
+          pdf_url: s ? s.pdf_url : '',
+          broken: item.q === 1,
+        };
+      });
+    }
+
+    function populateFormats() {
+      const prev = elFormat.value;
+      const fmts = Array.from(new Set(getRows().map(r => r.format))).sort();
+      elFormat.innerHTML = '<option value="">All formats</option>' + fmts.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+      if (fmts.includes(prev)) elFormat.value = prev;
+    }
+
+    function render() {
+      const q = elSearch.value.trim().toLowerCase();
+      elClear.classList.toggle('visible', q.length > 0);
+      const fmt = elFormat.value;
+      const cent = elCentury.value;
+
+      const all = getRows();
+      const filtered = all.filter(r => {
+        if (fmt && r.format !== fmt) return false;
+        if (cent && r.century !== cent) return false;
+        if (q) {
+          const hay = (r.title + ' ' + r.creator + ' ' + r.call_number + ' ' + r.extent + ' ' + r.format + ' ' + r.date_span).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        let av = a[sortKey], bv = b[sortKey];
+        if (sortKey === 'year') {
+          return sortDir === 'asc' ? av - bv : bv - av;
+        }
+        av = String(av || '').toLowerCase();
+        bv = String(bv || '').toLowerCase();
+        return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (page > totalPages) page = totalPages;
+      const start = (page - 1) * perPage;
+      const slice = filtered.slice(start, start + perPage);
+
+      elHeading.textContent = `${filtered.length.toLocaleString()} record${filtered.length === 1 ? '' : 's'}`;
+      elStatus.innerHTML = `<span>Showing ${filtered.length ? start + 1 : 0}–${Math.min(start + perPage, filtered.length)} of <strong>${filtered.length.toLocaleString()}</strong> matching records</span>` +
+        ((q || fmt || cent) ? `<button type="button" class="btn btn-outline btn-sm" onclick="resetAll()">Reset filters</button>` : '');
+
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        const arrow = btn.querySelector('.arrow');
+        arrow.textContent = btn.dataset.sort === sortKey ? (sortDir === 'asc' ? '▲' : '▼') : '';
+      });
+
+      if (!slice.length) {
+        elBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:36px; color:var(--text-muted);">No records match your filters.</td></tr>`;
+        elPag.innerHTML = '';
+        return;
+      }
+
+      elBody.innerHTML = slice.map(r => {
+        const ext = r.external ? ' target="_blank" rel="noopener"' : '';
+        const accessCell = r.broken
+          ? `<span class="badge badge-warn">404 on live site</span>`
+          : (r.has_pdf === true
+              ? `<a href="${escapeHtml(r.pdf_url)}" target="_blank" rel="noopener" class="badge badge-pdf" style="text-decoration:none;">PDF &darr;</a>`
+              : (r.has_pdf === false ? `<span class="badge badge-html">Web</span>` : `<span style="color:var(--text-soft); font-size:12px;">Live page</span>`));
+        return `
+          <tr>
+            <td class="title-cell">
+              <a href="${escapeHtml(r.url)}"${ext}>${escapeHtml(r.title)}</a>
+              ${r.creator ? `<span class="sub-creator">${escapeHtml(r.creator)}</span>` : ''}
+            </td>
+            <td>${r.call_number !== '—' ? `<span class="badge badge-call">${escapeHtml(r.call_number)}</span>` : '<span style="color:var(--text-soft);">—</span>'}</td>
+            <td>${formatBadge(r.format)}</td>
+            <td style="white-space:nowrap;">${escapeHtml(r.date_span)}</td>
+            <td style="max-width:200px;">${escapeHtml(r.extent)}</td>
+            <td>${accessCell}</td>
+          </tr>`;
+      }).join('');
+
+      if (totalPages > 1) {
+        elPag.innerHTML = `
+          <span>Page <strong>${page}</strong> of ${totalPages}</span>
+          <div class="page-btns">
+            <button class="btn btn-outline btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="goPage(${page - 1})">&larr; Previous</button>
+            <button class="btn btn-outline btn-sm" ${page >= totalPages ? 'disabled' : ''} onclick="goPage(${page + 1})">Next &rarr;</button>
+          </div>`;
+      } else {
+        elPag.innerHTML = '';
+      }
+    }
+
+    window.goPage = function (p) { page = p; render(); window.scrollTo({ top: 180, behavior: 'smooth' }); };
+    window.resetAll = function () { elSearch.value = ''; elFormat.value = ''; elCentury.value = ''; page = 1; render(); };
+
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sort;
+        if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        else { sortKey = key; sortDir = 'asc'; }
+        page = 1;
+        render();
+      });
+    });
+
+    btnSamples.addEventListener('click', () => {
+      mode = 'samples'; page = 1;
+      btnSamples.classList.add('active'); btnAll.classList.remove('active');
+      populateFormats(); render();
+    });
+    btnAll.addEventListener('click', () => {
+      mode = 'all'; page = 1;
+      btnAll.classList.add('active'); btnSamples.classList.remove('active');
+      populateFormats(); render();
+    });
+    elSearch.addEventListener('input', () => { page = 1; render(); });
+    elClear.addEventListener('click', () => { elSearch.value = ''; page = 1; render(); elSearch.focus(); });
+    elFormat.addEventListener('change', () => { page = 1; render(); });
+    elCentury.addEventListener('change', () => { page = 1; render(); });
+
+    populateFormats();
+    render();
+  </script>
+</body>
+</html>

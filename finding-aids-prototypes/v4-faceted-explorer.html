@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>V4: Faceted Explorer — Filson Finding Aids Prototype</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .explorer-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .facet-sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 16px;
+    }
+    .facet-sidebar h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--filson-purple);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .facet-group {
+      padding: 12px 0;
+      border-top: 1px solid var(--surface-subtle);
+    }
+    .facet-group h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .facet-opt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .facet-opt label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      flex: 1;
+    }
+    .facet-count {
+      font-size: 11.5px;
+      background: var(--surface-subtle);
+      color: var(--text-soft);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .active-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--filson-purple);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .result-card:hover {
+      border-left-color: var(--filson-orange);
+      box-shadow: var(--shadow-md);
+    }
+    .result-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px 14px;
+      margin-bottom: 6px;
+    }
+    .result-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .result-title a { color: var(--filson-purple); }
+    .result-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .result-scope {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Quick-Preview Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 14, 38, 0.45);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(520px, 100vw);
+      background: var(--surface);
+      box-shadow: var(--shadow-lg);
+      z-index: 95;
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open {
+      transform: translateX(0);
+    }
+    .drawer-head {
+      background: var(--filson-purple);
+      color: #fff;
+      padding: 18px 20px;
+      border-bottom: 3px solid var(--filson-gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .drawer-head h2 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.3;
+    }
+    .drawer-close {
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .drawer-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+      font-size: 14.5px;
+    }
+    .drawer-kv {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 6px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+    }
+    .drawer-kv dt { font-weight: 700; color: var(--filson-purple); }
+    .drawer-kv dd { margin: 0; }
+    .drawer-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 880px) {
+      .explorer-layout {
+        grid-template-columns: 1fr;
+      }
+      .facet-sidebar {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="proto-header"></div>
+
+  <main class="page-wrap">
+    <div class="breadcrumb">
+      <a href="index.html">&larr; Prototype Hub</a>
+      <span>/</span>
+      <span>V4: Faceted Research Explorer</span>
+    </div>
+
+    <h1 class="page-heading">
+      <span>Faceted Collection Explorer</span>
+      <span class="count-pill" id="heading-count">20 collections</span>
+    </h1>
+    <p class="page-lead">
+      The most ambitious concept — modeled on modern archival discovery portals (like ArchivesSpace/Blacklight). Multi-facet filtering with live counts, shareable URL filter state, and a slide-over <strong>Quick Preview</strong> drawer so researchers can inspect scope notes and copy citations without losing their search.
+    </p>
+
+    <div class="concept-note">
+      <strong>Try it:</strong> Combine filters on the left (notice how the URL updates so you can share a filtered search link!), then click <strong>Quick Preview</strong> on any result.
+    </div>
+
+    <div class="explorer-layout">
+      <aside class="facet-sidebar" aria-label="Filter collections">
+        <h2>
+          <span>Refine Results</span>
+          <button type="button" class="btn btn-outline btn-sm" id="clear-all-btn" style="padding:3px 8px; font-size:11.5px;">Clear all</button>
+        </h2>
+        <div id="facets-root"></div>
+      </aside>
+
+      <section>
+        <div class="toolbar-panel" style="padding:12px 14px; margin-bottom:14px;">
+          <div class="toolbar-row">
+            <div class="search-input-wrap">
+              <input id="search-input" class="search-input" type="search" placeholder="Keyword search across title, creator, scope note, bio, call number...">
+              <button id="clear-search" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
+            </div>
+            <select id="sort-select" class="select-ctrl" aria-label="Sort results">
+              <option value="title">Sort: Title (A–Z)</option>
+              <option value="oldest">Sort: Oldest first</option>
+              <option value="newest">Sort: Newest first</option>
+              <option value="call">Sort: Call Number</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="active-chips" class="active-chips"></div>
+        <div id="status" class="status-line"></div>
+        <div id="results-root"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="preview-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Collection Preview</h2>
+      <button type="button" class="drawer-close" id="drawer-close" aria-label="Close preview">&times;</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+    <div id="drawer-foot" class="drawer-foot"></div>
+  </aside>
+
+  <div id="proto-footer"></div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderChrome('v4', 'Prototype V4 — Faceted Research Explorer');
+    const samples = window.FILSON_DATA.samples;
+
+    const state = {
+      q: '',
+      sort: 'title',
+      formats: new Set(),
+      prefixes: new Set(),
+      centuries: new Set(),
+      access: new Set(),
+      topics: new Set(),
+    };
+
+    // Hydrate from URL params if present
+    (function loadUrl() {
+      const p = new URLSearchParams(location.search);
+      state.q = p.get('q') || '';
+      state.sort = p.get('sort') || 'title';
+      ['formats', 'prefixes', 'centuries', 'access', 'topics'].forEach(k => {
+        const v = p.get(k);
+        if (v) v.split('|').filter(Boolean).forEach(x => state[k].add(x));
+      });
+    })();
+
+    function syncUrl() {
+      const p = new URLSearchParams();
+      if (state.q) p.set('q', state.q);
+      if (state.sort !== 'title') p.set('sort', state.sort);
+      ['formats', 'prefixes', 'centuries', 'access', 'topics'].forEach(k => {
+        if (state[k].size) p.set(k, Array.from(state[k]).join('|'));
+      });
+      const qs = p.toString();
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+    }
+
+    const elSearch = document.getElementById('search-input');
+    const elClear = document.getElementById('clear-search');
+    const elSort = document.getElementById('sort-select');
+    const elFacets = document.getElementById('facets-root');
+    const elChips = document.getElementById('active-chips');
+    const elStatus = document.getElementById('status');
+    const elResults = document.getElementById('results-root');
+    const elHeading = document.getElementById('heading-count');
+
+    elSearch.value = state.q;
+    elSort.value = state.sort;
+
+    function accessTags(s) {
+      const tags = [];
+      tags.push(s.has_pdf ? 'Has PDF Download' : 'Web-Only Finding Aid');
+      if (s.has_item_list) tags.push('Includes Item / Box List');
+      return tags;
+    }
+
+    function matches(s, skipKey) {
+      if (state.q) {
+        const hay = (s.title + ' ' + s.creator + ' ' + s.call_number + ' ' + s.scope_note + ' ' + s.bio_historical_note + ' ' + s.suggested_tags.join(' ')).toLowerCase();
+        if (!hay.includes(state.q.toLowerCase())) return false;
+      }
+      if (skipKey !== 'formats' && state.formats.size && !state.formats.has(s.format)) return false;
+      if (skipKey !== 'prefixes' && state.prefixes.size && !state.prefixes.has(s.call_prefix)) return false;
+      if (skipKey !== 'centuries' && state.centuries.size && !state.centuries.has(s.century)) return false;
+      if (skipKey !== 'access' && state.access.size) {
+        const tags = accessTags(s);
+        if (!Array.from(state.access).every(a => tags.includes(a))) return false;
+      }
+      if (skipKey !== 'topics' && state.topics.size) {
+        if (!Array.from(state.topics).some(t => s.suggested_tags.includes(t))) return false;
+      }
+      return true;
+    }
+
+    function facetCounts(key, getter) {
+      const counts = {};
+      samples.forEach(s => {
+        const ok = matches(s, key);
+        const vals = getter(s);
+        (Array.isArray(vals) ? vals : [vals]).forEach(v => {
+          if (!v) return;
+          if (!(v in counts)) counts[v] = 0;
+          if (ok) counts[v]++;
+        });
+      });
+      return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    }
+
+    function renderFacets() {
+      const groups = [
+        { key: 'formats', title: 'Material Format', items: facetCounts('formats', s => s.format) },
+        { key: 'prefixes', title: 'Call Number Prefix', items: facetCounts('prefixes', s => s.call_prefix) },
+        { key: 'centuries', title: 'Primary Era', items: facetCounts('centuries', s => s.century).sort((a, b) => a[0].localeCompare(b[0])) },
+        { key: 'access', title: 'Access & Features', items: facetCounts('access', s => accessTags(s)) },
+        { key: 'topics', title: 'Auto-Suggested Topics', items: facetCounts('topics', s => s.suggested_tags).slice(0, 8) },
+      ];
+
+      elFacets.innerHTML = groups.map(g => {
+        const opts = g.items.map(([val, cnt]) => {
+          const checked = state[g.key].has(val) ? ' checked' : '';
+          const dis = cnt === 0 && !checked ? ' style="opacity:0.45;"' : '';
+          return `
+            <div class="facet-opt"${dis}>
+              <label>
+                <input type="checkbox" data-key="${g.key}" value="${escapeHtml(val)}"${checked}>
+                <span>${escapeHtml(val)}</span>
+              </label>
+              <span class="facet-count">${cnt}</span>
+            </div>`;
+        }).join('');
+        return `<div class="facet-group"><h3>${escapeHtml(g.title)}</h3>${opts}</div>`;
+      }).join('');
+
+      elFacets.querySelectorAll('input[type=checkbox]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const set = state[cb.dataset.key];
+          if (cb.checked) set.add(cb.value); else set.delete(cb.value);
+          render();
+        });
+      });
+    }
+
+    function renderChips() {
+      const chips = [];
+      if (state.q) chips.push({ key: 'q', val: state.q, label: `Keyword: "${state.q}"` });
+      ['formats', 'prefixes', 'centuries', 'access', 'topics'].forEach(k => {
+        state[k].forEach(v => chips.push({ key: k, val: v, label: v }));
+      });
+      elChips.innerHTML = chips.map((c, idx) =>
+        `<button type="button" class="chip active" data-idx="${idx}">${escapeHtml(c.label)} &times;</button>`
+      ).join('');
+      elChips.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          const c = chips[Number(b.dataset.idx)];
+          if (c.key === 'q') { state.q = ''; elSearch.value = ''; }
+          else state[c.key].delete(c.val);
+          render();
+        });
+      });
+    }
+
+    function render() {
+      syncUrl();
+      elClear.classList.toggle('visible', state.q.length > 0);
+      renderFacets();
+      renderChips();
+
+      const filtered = samples.filter(s => matches(s, null));
+      filtered.sort((a, b) => {
+        if (state.sort === 'oldest') return (a.start_year || 9999) - (b.start_year || 9999);
+        if (state.sort === 'newest') return (b.start_year || 0) - (a.start_year || 0);
+        if (state.sort === 'call') return a.call_number.localeCompare(b.call_number);
+        return a.title.localeCompare(b.title);
+      });
+
+      elHeading.textContent = `${filtered.length} collection${filtered.length === 1 ? '' : 's'}`;
+      elStatus.innerHTML = `<span>Showing <strong>${filtered.length}</strong> of ${samples.length} real parsed collections</span>` +
+        `<button type="button" class="btn btn-outline btn-sm" onclick="copyText(location.href, 'Filtered link copied')">Share current filters</button>`;
+
+      if (!filtered.length) {
+        elResults.innerHTML = `<div class="empty-state"><p><strong>No collections match all selected facets.</strong></p><button type="button" class="btn btn-outline" onclick="clearAll()">Clear all filters</button></div>`;
+        return;
+      }
+
+      elResults.innerHTML = filtered.map(s => `
+        <article class="result-card">
+          <div class="result-head">
+            <h3 class="result-title"><a href="detail-interactive.html?id=${encodeURIComponent(s.id)}">${escapeHtml(s.title)}</a></h3>
+            <span class="badge badge-call">${escapeHtml(s.call_number)}</span>
+          </div>
+          <div class="result-meta">
+            ${formatBadge(s.format)}
+            ${pdfOrHtmlBadge(s)}
+            <span><strong>Dates:</strong> ${escapeHtml(s.date_span)}</span>
+            <span><strong>Extent:</strong> ${escapeHtml(s.extent)}</span>
+            ${s.has_item_list ? `<span><strong>Inventory:</strong> ${s.item_list_count} rows</span>` : ''}
+          </div>
+          <p class="result-scope">${escapeHtml(s.scope_excerpt)}</p>
+          <div class="result-actions">
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              ${s.suggested_tags.map(t => `<span class="chip chip-static" style="font-size:11px; padding:2px 8px;">${escapeHtml(t)}</span>`).join('')}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="btn btn-sage btn-sm" onclick="openPreview('${s.id}')">Quick Preview</button>
+              <a class="btn btn-purple btn-sm" href="detail-interactive.html?id=${encodeURIComponent(s.id)}">Open Full Guide</a>
+            </div>
+          </div>
+        </article>`).join('');
+    }
+
+    window.clearAll = function () {
+      state.q = '';
+      elSearch.value = '';
+      ['formats', 'prefixes', 'centuries', 'access', 'topics'].forEach(k => state[k].clear());
+      render();
+    };
+
+    const backdrop = document.getElementById('drawer-backdrop');
+    const drawer = document.getElementById('preview-drawer');
+    const dTitle = document.getElementById('drawer-title');
+    const dBody = document.getElementById('drawer-body');
+    const dFoot = document.getElementById('drawer-foot');
+
+    window.openPreview = function (id) {
+      const s = getSampleById(id);
+      dTitle.textContent = s.title;
+      dBody.innerHTML = `
+        <dl class="drawer-kv">
+          <dt>Call Number</dt><dd><span class="badge badge-call">${escapeHtml(s.call_number)}</span></dd>
+          <dt>Creator</dt><dd>${escapeHtml(s.creator || 'Not parsed')}</dd>
+          <dt>Dates</dt><dd>${escapeHtml(s.date_span)}</dd>
+          <dt>Extent</dt><dd>${escapeHtml(s.extent)}</dd>
+          <dt>Format</dt><dd>${escapeHtml(s.format)}</dd>
+          <dt>Rights</dt><dd>${escapeHtml(s.rights || 'Contact the Filson Historical Society')}</dd>
+        </dl>
+        <h3 style="margin:0 0 6px; font-size:15px; color:var(--filson-purple);">Scope &amp; Content Note</h3>
+        <p style="margin:0 0 16px; white-space:pre-line;">${escapeHtml(s.scope_note || 'No scope note parsed.')}</p>
+        ${s.bio_historical_note ? `<h3 style="margin:0 0 6px; font-size:15px; color:var(--filson-purple);">Historical / Biographical Note</h3><p style="margin:0 0 16px;">${escapeHtml(s.bio_historical_note.slice(0, 500))}${s.bio_historical_note.length > 500 ? '…' : ''}</p>` : ''}
+        ${s.data_issues.length ? `<div style="background:var(--danger-bg); border:1px solid #ebcbcb; padding:10px 12px; border-radius:6px; font-size:12.5px; color:var(--danger);"><strong>Audit flags on original record:</strong><ul style="margin:4px 0 0 18px; padding:0;">${s.data_issues.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>` : ''}
+      `;
+      dFoot.innerHTML = `
+        <a class="btn btn-purple btn-sm" href="detail-interactive.html?id=${encodeURIComponent(s.id)}">Open Interactive Detail</a>
+        <a class="btn btn-outline btn-sm" href="detail-standard.html?id=${encodeURIComponent(s.id)}">Standard Detail</a>
+        ${s.has_pdf ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(s.pdf_url)}" target="_blank" rel="noopener">Download PDF</a>` : ''}
+        <button type="button" class="btn btn-outline btn-sm" onclick="copyText(window.buildCitation(window.getSampleById('${s.id}'),'chicago'),'Chicago citation')">Copy Citation</button>
+      `;
+      backdrop.classList.add('open');
+      drawer.classList.add('open');
+    };
+
+    function closePreview() {
+      backdrop.classList.remove('open');
+      drawer.classList.remove('open');
+    }
+    backdrop.addEventListener('click', closePreview);
+    document.getElementById('drawer-close').addEventListener('click', closePreview);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePreview(); });
+
+    document.getElementById('clear-all-btn').addEventListener('click', clearAll);
+    elSearch.addEventListener('input', () => { state.q = elSearch.value.trim(); render(); });
+    elClear.addEventListener('click', () => { state.q = ''; elSearch.value = ''; render(); elSearch.focus(); });
+    elSort.addEventListener('change', () => { state.sort = elSort.value; render(); });
+
+    render();
+  </script>
+</body>
+</html>

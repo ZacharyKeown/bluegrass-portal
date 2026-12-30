@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>V3: Card Grid — Filson Finding Aids Prototype</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 18px;
+    }
+    .cards-grid.list-mode {
+      grid-template-columns: 1fr;
+    }
+    .fa-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--filson-purple);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 0.18s, transform 0.18s;
+    }
+    .fa-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+    .fa-card.format-photo { border-top-color: var(--filson-sage); }
+    .fa-card.format-arch { border-top-color: var(--filson-gold); }
+    .fa-card.format-org { border-top-color: var(--filson-orange); }
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 17.5px;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+    .card-title a { color: var(--filson-purple); }
+    .card-title a:hover { color: var(--filson-link); }
+    .card-meta-row {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+    .card-excerpt {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.5;
+      flex: 1;
+    }
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .card-footer {
+      padding-top: 10px;
+      border-top: 1px solid var(--surface-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="proto-header"></div>
+
+  <main class="page-wrap">
+    <div class="breadcrumb">
+      <a href="index.html">&larr; Prototype Hub</a>
+      <span>/</span>
+      <span>V3: Card Grid &amp; Quick Filters</span>
+    </div>
+
+    <h1 class="page-heading">
+      <span>Browse Finding Aids</span>
+      <span class="count-pill" id="heading-count">20 collections</span>
+    </h1>
+    <p class="page-lead">
+      A modern, approachable card layout built for public researchers and educators. Each card surfaces the Pods call number, material type, extent, and a two-line Scope &amp; Content preview before anyone has to click through.
+    </p>
+
+    <div class="concept-note">
+      <strong>Design note:</strong> Top accent borders are color-coded by material family (Purple = Manuscripts/Personal, Sage = Photos/Visual, Gold = Architectural, Orange = Business/Organizations). Topic pills below are auto-suggested from real scope notes to show how Pods taxonomies would work.
+    </div>
+
+    <div class="toolbar-panel">
+      <div class="toolbar-row">
+        <div class="search-input-wrap">
+          <input id="search-input" class="search-input" type="search" placeholder="Search titles, creators, scope notes, or call numbers...">
+          <button id="clear-search" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
+        </div>
+        <select id="sort-select" class="select-ctrl" aria-label="Sort collections">
+          <option value="title">Sort: Title (A–Z)</option>
+          <option value="oldest">Sort: Oldest first</option>
+          <option value="newest">Sort: Newest first</option>
+        </select>
+        <div class="segmented" role="group" aria-label="Layout toggle">
+          <button id="view-grid" class="active" type="button">Grid</button>
+          <button id="view-list" type="button">List</button>
+        </div>
+      </div>
+      <div class="toolbar-row">
+        <div id="format-pills" class="pill-row"></div>
+      </div>
+    </div>
+
+    <div id="status" class="status-line"></div>
+    <div id="cards-root" class="cards-grid"></div>
+  </main>
+
+  <div id="proto-footer"></div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderChrome('v3', 'Prototype V3 — Card Grid & Quick Filters');
+    const samples = window.FILSON_DATA.samples;
+    let activeFormat = '';
+    let view = 'grid';
+
+    const elSearch = document.getElementById('search-input');
+    const elClear = document.getElementById('clear-search');
+    const elSort = document.getElementById('sort-select');
+    const elPills = document.getElementById('format-pills');
+    const elRoot = document.getElementById('cards-root');
+    const elStatus = document.getElementById('status');
+    const elHeading = document.getElementById('heading-count');
+    const btnGrid = document.getElementById('view-grid');
+    const btnList = document.getElementById('view-list');
+
+    const formatCounts = {};
+    samples.forEach(s => { formatCounts[s.format] = (formatCounts[s.format] || 0) + 1; });
+    const formats = Object.keys(formatCounts).sort();
+
+    function renderPills() {
+      elPills.innerHTML = `<button type="button" class="chip ${activeFormat === '' ? 'active' : ''}" data-fmt="">All (${samples.length})</button>` +
+        formats.map(f => `<button type="button" class="chip ${activeFormat === f ? 'active' : ''}" data-fmt="${escapeHtml(f)}">${escapeHtml(f)} (${formatCounts[f]})</button>`).join('');
+      elPills.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => { activeFormat = b.dataset.fmt; renderPills(); render(); });
+      });
+    }
+
+    function accentClass(fmt) {
+      if (fmt.includes('Photo') || fmt.includes('Audio')) return 'format-photo';
+      if (fmt.includes('Architectural')) return 'format-arch';
+      if (fmt.includes('Organizational')) return 'format-org';
+      return '';
+    }
+
+    function render() {
+      const q = elSearch.value.trim().toLowerCase();
+      elClear.classList.toggle('visible', q.length > 0);
+      const sort = elSort.value;
+
+      const list = samples.filter(s => {
+        if (activeFormat && s.format !== activeFormat) return false;
+        if (q) {
+          const hay = (s.title + ' ' + s.creator + ' ' + s.call_number + ' ' + s.scope_note + ' ' + s.suggested_tags.join(' ')).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'oldest') return (a.start_year || 9999) - (b.start_year || 9999);
+        if (sort === 'newest') return (b.start_year || 0) - (a.start_year || 0);
+        return a.title.localeCompare(b.title);
+      });
+
+      elHeading.textContent = `${list.length} collection${list.length === 1 ? '' : 's'}`;
+      elStatus.innerHTML = `<span>Showing <strong>${list.length}</strong> of ${samples.length} real parsed finding aids</span>` +
+        ((q || activeFormat) ? `<button type="button" class="btn btn-outline btn-sm" onclick="resetAll()">Reset filters</button>` : '');
+
+      elRoot.classList.toggle('list-mode', view === 'list');
+      if (!list.length) {
+        elRoot.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p><strong>No matching collections.</strong></p><button type="button" class="btn btn-outline" onclick="resetAll()">Reset filters</button></div>`;
+        return;
+      }
+
+      elRoot.innerHTML = list.map(s => `
+        <article class="fa-card ${accentClass(s.format)}">
+          <div class="card-top">
+            <span class="badge badge-call">${escapeHtml(s.call_number)}</span>
+            ${pdfOrHtmlBadge(s)}
+          </div>
+          <h2 class="card-title">
+            <a href="detail-standard.html?id=${encodeURIComponent(s.id)}">${escapeHtml(s.title)}</a>
+          </h2>
+          <div class="card-meta-row">
+            <span><strong>Extent:</strong> ${escapeHtml(s.extent)}</span>
+            <span><strong>Dates:</strong> ${escapeHtml(s.date_span)}</span>
+          </div>
+          <p class="card-excerpt">${escapeHtml(s.scope_excerpt)}</p>
+          <div class="card-tags">
+            ${formatBadge(s.format)}
+            ${s.suggested_tags.slice(0, 2).map(t => `<span class="chip chip-static" style="font-size:11px; padding:2px 8px;">${escapeHtml(t)}</span>`).join('')}
+          </div>
+          <div class="card-footer">
+            <a class="btn btn-purple btn-sm" href="detail-standard.html?id=${encodeURIComponent(s.id)}">View Finding Aid</a>
+            ${s.has_pdf ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(s.pdf_url)}" target="_blank" rel="noopener">Download PDF</a>` : `<a class="btn btn-outline btn-sm" href="detail-interactive.html?id=${encodeURIComponent(s.id)}">Interactive TOC</a>`}
+          </div>
+        </article>`).join('');
+    }
+
+    window.resetAll = function () { elSearch.value = ''; activeFormat = ''; renderPills(); render(); };
+    btnGrid.addEventListener('click', () => { view = 'grid'; btnGrid.classList.add('active'); btnList.classList.remove('active'); render(); });
+    btnList.addEventListener('click', () => { view = 'list'; btnList.classList.add('active'); btnGrid.classList.remove('active'); render(); });
+    elSearch.addEventListener('input', render);
+    elClear.addEventListener('click', () => { elSearch.value = ''; render(); elSearch.focus(); });
+    elSort.addEventListener('change', render);
+
+    renderPills();
+    render();
+  </script>
+</body>
+</html>

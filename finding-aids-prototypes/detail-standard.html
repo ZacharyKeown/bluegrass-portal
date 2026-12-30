@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detail 1: Standard Pods Layout — Filson Finding Aids Prototype</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 26px;
+      align-items: start;
+    }
+    .detail-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .detail-section h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--filson-purple);
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--filson-gold);
+    }
+    .detail-section p {
+      margin: 0 0 12px;
+      white-space: pre-line;
+    }
+    .detail-section p:last-child { margin-bottom: 0; }
+    .meta-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--filson-purple);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 16px;
+    }
+    .meta-card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--filson-purple);
+    }
+    .meta-dl {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+    }
+    .meta-dl dt {
+      font-weight: 700;
+      color: var(--text-soft);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 10px;
+    }
+    .meta-dl dt:first-child { margin-top: 0; }
+    .meta-dl dd {
+      margin: 2px 0 0;
+      color: var(--text);
+    }
+    .cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .item-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    .item-table th, .item-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--surface-subtle);
+      text-align: left;
+      vertical-align: top;
+    }
+    .item-table th {
+      background: var(--surface-subtle);
+      color: var(--filson-purple);
+      font-weight: 700;
+    }
+    .item-table tr.box-row td {
+      background: var(--filson-purple-tint);
+      font-weight: 700;
+      color: var(--filson-purple);
+    }
+    .audit-box {
+      background: var(--danger-bg);
+      border: 1px solid #ebcbcb;
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--danger);
+      margin-top: 12px;
+    }
+    @media (max-width: 900px) {
+      .detail-grid { grid-template-columns: 1fr; }
+      .meta-card { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div id="proto-header"></div>
+  <main class="page-wrap" id="main-root"></main>
+  <div id="proto-footer"></div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderChrome('d1', 'Detail Layout 1 — Clean Two-Column Pods Standard');
+    const id = new URLSearchParams(location.search).get('id');
+    const rec = getSampleById(id);
+    document.title = `${rec.title} — Detail 1 Prototype`;
+
+    function renderItems(rows) {
+      if (!rows || !rows.length) return '';
+      const isMulti = rows.some(r => r.length > 1);
+      if (isMulti) {
+        const body = rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+        return `<table class="item-table"><tbody>${body}</tbody></table>`;
+      }
+      const body = rows.map(r => {
+        const txt = r[0] || '';
+        const isBox = /^(Box|Folder|Volume|Series|Roll)\s+\d+/i.test(txt) && txt.length < 40;
+        return `<tr class="${isBox ? 'box-row' : ''}"><td>${escapeHtml(txt)}</td></tr>`;
+      }).join('');
+      return `<table class="item-table"><tbody>${body}</tbody></table>`;
+    }
+
+    document.getElementById('main-root').innerHTML = `
+      <div class="breadcrumb">
+        <a href="index.html">&larr; Prototype Hub</a>
+        <span>/</span>
+        <a href="v1-az-directory.html">Directory</a>
+        <span>/</span>
+        <span>Detail 1: Standard Pods Layout</span>
+      </div>
+
+      ${renderSampleSwitcher(rec.id, 'detail-standard.html')}
+
+      <h1 class="page-heading">
+        <span>${escapeHtml(rec.display_title)}</span>
+      </h1>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 22px; align-items:center;">
+        <span class="badge badge-call">${escapeHtml(rec.call_number)}</span>
+        ${formatBadge(rec.format)}
+        ${pdfOrHtmlBadge(rec)}
+        <a href="detail-interactive.html?id=${encodeURIComponent(rec.id)}" style="margin-left:auto; font-size:13.5px; font-weight:700;">Compare with Detail 2: Interactive TOC &rarr;</a>
+      </div>
+
+      <div class="detail-grid">
+        <div>
+          <section class="detail-section">
+            <h2>Scope and Content Note</h2>
+            <p>${escapeHtml(rec.scope_note || 'No scope and content note was parsed from the original page.')}</p>
+          </section>
+
+          ${rec.bio_historical_note ? `
+          <section class="detail-section">
+            <h2>Historical / Biographical Note</h2>
+            <p>${escapeHtml(rec.bio_historical_note)}</p>
+          </section>` : ''}
+
+          ${rec.has_item_list && rec.item_list_rows.length ? `
+          <section class="detail-section">
+            <h2>Item / Container List <span style="font-size:13px; font-weight:400; color:var(--text-muted);">(${rec.item_list_count} parsed rows${rec.item_list_count > rec.item_list_rows.length ? ', showing first ' + rec.item_list_rows.length : ''})</span></h2>
+            ${renderItems(rec.item_list_rows)}
+          </section>` : ''}
+
+          ${rec.sources ? `
+          <section class="detail-section">
+            <h2>Sources</h2>
+            <p>${escapeHtml(rec.sources)}</p>
+          </section>` : ''}
+
+          <section class="detail-section">
+            <h2>Related Subjects &amp; Tags</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${rec.subjects.length
+                ? rec.subjects.map(s => `<span class="chip chip-static">${escapeHtml(s)}</span>`).join('')
+                : rec.suggested_tags.map(s => `<span class="chip chip-static">${escapeHtml(s)}</span>`).join('') + `<span style="font-size:12.5px; color:var(--text-soft); width:100%; margin-top:4px;"><em>Auto-suggested preview tags — original page had no linked subject taxonomy terms.</em></span>`}
+            </div>
+          </section>
+        </div>
+
+        <aside class="meta-card">
+          <h2>Collection Summary</h2>
+          <div class="cta-stack">
+            ${rec.has_pdf ? `<a class="btn btn-primary" href="${escapeHtml(rec.pdf_url)}" target="_blank" rel="noopener">Download Finding Aid (PDF)</a>` : ''}
+            <button type="button" class="btn btn-purple" onclick="copyText(window.buildCitation(window.getSampleById('${rec.id}'), 'chicago'), 'Chicago citation')">Copy Citation (Chicago)</button>
+            <a class="btn btn-outline" href="${escapeHtml(rec.url)}" target="_blank" rel="noopener">View Original Live Page &nearr;</a>
+          </div>
+
+          <dl class="meta-dl">
+            <dt>Repository</dt>
+            <dd>The Filson Historical Society</dd>
+            <dt>Call / Location Number</dt>
+            <dd><span class="badge badge-call">${escapeHtml(rec.call_number)}</span></dd>
+            <dt>Collection Prefix</dt>
+            <dd>${escapeHtml(rec.call_prefix)}</dd>
+            <dt>Creator</dt>
+            <dd>${escapeHtml(rec.creator || 'Not parsed')}</dd>
+            <dt>Date Span</dt>
+            <dd>${escapeHtml(rec.date_span)}</dd>
+            <dt>Extent / Size</dt>
+            <dd>${escapeHtml(rec.extent)}</dd>
+            <dt>Rights &amp; Access</dt>
+            <dd>${escapeHtml(rec.rights || 'Contact The Filson Historical Society for access and reproduction rights.')}</dd>
+            ${rec.created_by ? `<dt>Processed By</dt><dd>${escapeHtml(rec.created_by)}</dd>` : ''}
+            ${rec.date_created ? `<dt>Finding Aid Created</dt><dd>${escapeHtml(rec.date_created)}</dd>` : ''}
+            ${rec.date_updated ? `<dt>Last Updated</dt><dd>${escapeHtml(rec.date_updated)}</dd>` : ''}
+          </dl>
+
+          ${rec.data_issues.length ? `
+            <div class="audit-box">
+              <strong>Automation Audit Flags:</strong>
+              <ul style="margin:4px 0 0 18px; padding:0;">
+                ${rec.data_issues.map(i => `<li>${escapeHtml(i)}</li>`).join('')}
+              </ul>
+            </div>` : `<div style="font-size:12px; color:#414d38; background:var(--filson-sage-tint); border:1px solid #ced6c8; padding:8px 10px; border-radius:6px;">&#10003; All core Pods fields parsed cleanly from the existing page.</div>`}
+        </aside>
+      </div>
+    `;
+  </script>
+</body>
+</html>

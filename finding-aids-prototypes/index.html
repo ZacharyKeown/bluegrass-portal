@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filson Finding Aids — Pods Prototype Hub</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .hub-section-title {
+      margin: 28px 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--filson-purple);
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .hub-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .hub-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--filson-purple);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 0.16s, transform 0.16s, border-color 0.16s;
+    }
+    .hub-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+      text-decoration: none;
+      border-top-color: var(--filson-orange);
+    }
+    .hub-card.sage { border-top-color: var(--filson-sage); }
+    .hub-card.gold { border-top-color: var(--filson-gold); }
+    .hub-card h3 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--filson-purple);
+    }
+    .hub-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+      flex: 1;
+    }
+    .hub-card .go {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--filson-link);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="proto-header"></div>
+
+  <main class="page-wrap narrow">
+    <h1 class="page-heading">
+      <span>Finding Aids Redesign Prototypes</span>
+    </h1>
+    <p class="page-lead">
+      Interactive concepts for standardizing The Filson Historical Society's finding aids using WordPress <strong>Pods</strong> content types — moving from the current <a href="https://filsonhistorical.org/view-all-finding-aids/" target="_blank" rel="noopener">893-link list</a> toward structured, searchable views. Powered by real sampled data audited on December 30, 2026.
+    </p>
+
+    <h2 class="hub-section-title">Directory / Index Layouts (Conservative &rarr; Ambitious)</h2>
+    <div class="hub-list">
+      <a class="hub-card" href="v1-az-directory.html">
+        <span class="badge badge-html" style="align-self:flex-start;">Closest to current</span>
+        <h3>V1: Upgraded A–Z Directory</h3>
+        <p>Sticky A–Z jump bar, instant search, format filter, and subtle Pods metadata badges. Test with all 893 real titles or 20 rich parsed records.</p>
+        <span class="go">Open prototype &rarr;</span>
+      </a>
+
+      <a class="hub-card" href="v2-data-table.html">
+        <span class="badge badge-format" style="align-self:flex-start;">Researcher table</span>
+        <h3>V2: Sortable Archival Table</h3>
+        <p>Scannable columns (Title, Call Number, Format, Dates, Extent, PDF/Web) with column sorting, century/format filters, and pagination.</p>
+        <span class="go">Open prototype &rarr;</span>
+      </a>
+
+      <a class="hub-card" href="v3-card-grid.html">
+        <span class="badge badge-gold" style="align-self:flex-start;">Modern &amp; visual</span>
+        <h3>V3: Card Grid &amp; Quick Filters</h3>
+        <p>Color-coded collection cards displaying scope excerpts, call numbers, extent, format pills, and a Grid/List toggle.</p>
+        <span class="go">Open prototype &rarr;</span>
+      </a>
+
+      <a class="hub-card" href="v4-faceted-explorer.html">
+        <span class="badge badge-pdf" style="align-self:flex-start;">Most ambitious</span>
+        <h3>V4: Faceted Research Explorer</h3>
+        <p>Multi-facet sidebar with live counts, shareable URL filters, and a slide-over Quick Preview drawer with citation copy.</p>
+        <span class="go">Open prototype &rarr;</span>
+      </a>
+    </div>
+
+    <h2 class="hub-section-title">Individual Finding Aid Detail Layouts</h2>
+    <div class="hub-list">
+      <a class="hub-card sage" href="detail-standard.html">
+        <h3>Detail 1: Standard Two-Column</h3>
+        <p>Drop-in Pods template for <code>single-research-doc</code>: clean metadata sidebar, unified PDF CTA, citation copy, and structured notes.</p>
+        <span class="go">Open prototype &rarr;</span>
+      </a>
+
+      <a class="hub-card sage" href="detail-interactive.html">
+        <h3>Detail 2: Interactive TOC</h3>
+        <p>Sticky table of contents with scroll-spy, glance summary strip, Chicago/APA/MLA citation tabs, and searchable container lists.</p>
+        <span class="go">Open prototype &rarr;</span>
+      </a>
+    </div>
+
+    <h2 class="hub-section-title">Automation &amp; Migration Assessment</h2>
+    <div class="hub-list">
+      <a class="hub-card gold" href="automation-blueprint.html" style="grid-column: 1 / -1;">
+        <h3>Automation &amp; Pods Migration Blueprint</h3>
+        <p>Real audit metrics from all 893 index entries (including 5 broken HTTP 404 links and invisible-space encoding issues), parsing hit rates across 20 live pages, recommended Pods schema, and a phased rollout plan.</p>
+        <span class="go">View audit &amp; plan &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <div id="proto-footer"></div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderChrome('hub', 'Finding Aids Redesign & Pods Prototypes');
+  </script>
+</body>
+</html>
