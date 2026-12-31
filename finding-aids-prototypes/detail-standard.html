@@ -9,43 +9,88 @@
     .detail-grid {
       display: grid;
       grid-template-columns: 1fr 330px;
-      gap: 26px;
+      gap: 28px;
       align-items: start;
     }
-    .detail-section {
-      background: var(--surface);
+    .collapse-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    details.fa-section {
+      background: #ffffff;
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 22px 24px;
-      margin-bottom: 18px;
-      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+      overflow: hidden;
     }
-    .detail-section h2 {
-      margin: 0 0 12px;
-      font-size: 20px;
+    details.fa-section > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 19px;
       font-weight: 700;
       color: var(--filson-purple);
-      padding-bottom: 6px;
-      border-bottom: 2px solid var(--filson-gold);
+      background: #fafafa;
+      border-bottom: 1px solid transparent;
+      user-select: none;
     }
-    .detail-section p {
+    details.fa-section > summary::-webkit-details-marker { display: none; }
+    details.fa-section > summary:hover { background: var(--filson-purple-tint); }
+    details.fa-section[open] > summary {
+      background: #ffffff;
+      border-bottom: 1px solid var(--filson-gold);
+    }
+    .sum-left {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sum-meta {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+    .sum-chevron {
+      font-size: 13px;
+      color: var(--filson-purple);
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+    details.fa-section[open] > summary .sum-chevron {
+      transform: rotate(90deg);
+    }
+    .section-body {
+      padding: 18px 22px 22px;
+    }
+    .section-body p {
       margin: 0 0 12px;
       white-space: pre-line;
+      max-width: 78ch;
     }
-    .detail-section p:last-child { margin-bottom: 0; }
+    .section-body p:last-child { margin-bottom: 0; }
     .meta-card {
-      background: var(--surface);
+      background: #fafafa;
       border: 1px solid var(--border);
       border-top: 4px solid var(--filson-purple);
       border-radius: var(--radius-lg);
       padding: 18px 20px;
-      box-shadow: var(--shadow-sm);
       position: sticky;
       top: 16px;
     }
     .meta-card h2 {
       margin: 0 0 12px;
-      font-size: 16px;
+      font-size: 15px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--filson-purple);
@@ -63,10 +108,7 @@
       margin-top: 10px;
     }
     .meta-dl dt:first-child { margin-top: 0; }
-    .meta-dl dd {
-      margin: 2px 0 0;
-      color: var(--text);
-    }
+    .meta-dl dd { margin: 2px 0 0; color: var(--text); }
     .cta-stack {
       display: flex;
       flex-direction: column;
@@ -77,6 +119,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 13.5px;
+      margin-top: 10px;
     }
     .item-table th, .item-table td {
       padding: 8px 10px;
@@ -84,15 +127,16 @@
       text-align: left;
       vertical-align: top;
     }
-    .item-table th {
-      background: var(--surface-subtle);
-      color: var(--filson-purple);
-      font-weight: 700;
-    }
     .item-table tr.box-row td {
       background: var(--filson-purple-tint);
       font-weight: 700;
       color: var(--filson-purple);
+      border-top: 1px solid #d9cde3;
+    }
+    .subject-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     .audit-box {
       background: var(--danger-bg);
@@ -117,25 +161,38 @@
   <script src="data/finding-aids.js"></script>
   <script src="assets/common.js"></script>
   <script>
-    renderChrome('d1', 'Detail Layout 1 — Clean Two-Column Pods Standard');
+    renderChrome('d1');
     const id = new URLSearchParams(location.search).get('id');
     const rec = getSampleById(id);
     document.title = `${rec.title} — Detail 1 Prototype`;
 
-    function renderItems(rows) {
-      if (!rows || !rows.length) return '';
-      const isMulti = rows.some(r => r.length > 1);
-      if (isMulti) {
-        const body = rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
-        return `<table class="item-table"><tbody>${body}</tbody></table>`;
-      }
-      const body = rows.map(r => {
-        const txt = r[0] || '';
-        const isBox = /^(Box|Folder|Volume|Series|Roll)\s+\d+/i.test(txt) && txt.length < 40;
-        return `<tr class="${isBox ? 'box-row' : ''}"><td>${escapeHtml(txt)}</td></tr>`;
-      }).join('');
-      return `<table class="item-table"><tbody>${body}</tbody></table>`;
+    function isBoxHeader(txt) {
+      return /^(?:Box|Series|Subseries)\s+(?:\d+|[IVX]+)\b/i.test(txt) && txt.length < 70 && !txt.includes(': ');
     }
+
+    function renderItemRows(rows, filter) {
+      const q = (filter || '').trim().toLowerCase();
+      const matched = (rows || []).filter(r => !q || r.join(' ').toLowerCase().includes(q));
+      if (!matched.length) {
+        return `<tr><td style="padding:18px; color:var(--text-muted); text-align:center;">No items match "${escapeHtml(filter)}".</td></tr>`;
+      }
+      const isMulti = matched.some(r => r.length > 1);
+      if (isMulti) {
+        return matched.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+      }
+      return matched.map(r => {
+        const txt = r[0] || '';
+        return `<tr class="${isBoxHeader(txt) ? 'box-row' : ''}"><td>${escapeHtml(txt)}</td></tr>`;
+      }).join('');
+    }
+
+    const subjNote = rec.subjects.length
+      ? (rec.subjects_style === 'linked'
+          ? 'Extracted from existing linked subject headings.'
+          : 'Extracted directly from plain-text Subject Headings on the live page (ready to convert into Pods taxonomy terms).')
+      : 'Auto-suggested preview tags — original page had no Subject Headings section.';
+
+    const subjItems = rec.subjects.length ? rec.subjects : rec.suggested_tags;
 
     document.getElementById('main-root').innerHTML = `
       <div class="breadcrumb">
@@ -153,7 +210,7 @@
       <h1 class="page-heading">
         <span>${escapeHtml(rec.display_title)}</span>
       </h1>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 22px; align-items:center;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 22px; align-items:center;">
         <span class="badge badge-call">${escapeHtml(rec.call_number)}</span>
         ${formatBadge(rec.format)}
         ${pdfOrHtmlBadge(rec)}
@@ -162,37 +219,72 @@
 
       <div class="detail-grid">
         <div>
-          <section class="detail-section">
-            <h2>Scope and Content Note</h2>
-            <p>${escapeHtml(rec.scope_note || 'No scope and content note was parsed from the original page.')}</p>
-          </section>
+          <div class="collapse-bar">
+            <span>Sections are collapsible for long finding aids. Full text captured with no truncation.</span>
+            <span style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="expand-all-btn">Expand All</button>
+              <button type="button" class="btn btn-outline btn-sm" id="collapse-all-btn">Collapse All</button>
+            </span>
+          </div>
+
+          <details class="fa-section" open>
+            <summary>
+              <span class="sum-left">Scope and Content Note</span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="section-body">
+              <p>${escapeHtml(rec.scope_note || 'No scope and content note was parsed from the original page.')}</p>
+            </div>
+          </details>
 
           ${rec.bio_historical_note ? `
-          <section class="detail-section">
-            <h2>Historical / Biographical Note</h2>
-            <p>${escapeHtml(rec.bio_historical_note)}</p>
-          </section>` : ''}
+          <details class="fa-section">
+            <summary>
+              <span class="sum-left">Historical / Biographical Note <span class="sum-meta">(${Math.max(1, Math.round(rec.bio_historical_note.split(/\s+/).length))} words)</span></span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="section-body">
+              <p>${escapeHtml(rec.bio_historical_note)}</p>
+            </div>
+          </details>` : ''}
 
           ${rec.has_item_list && rec.item_list_rows.length ? `
-          <section class="detail-section">
-            <h2>Item / Container List <span style="font-size:13px; font-weight:400; color:var(--text-muted);">(${rec.item_list_count} parsed rows${rec.item_list_count > rec.item_list_rows.length ? ', showing first ' + rec.item_list_rows.length : ''})</span></h2>
-            ${renderItems(rec.item_list_rows)}
-          </section>` : ''}
+          <details class="fa-section">
+            <summary>
+              <span class="sum-left">Item / Container List <span class="sum-meta">(${rec.item_list_rows.length} rows)</span></span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="section-body">
+              <div class="search-input-wrap" style="max-width:420px;">
+                <input id="std-inv-filter" class="search-input" type="search" placeholder="Filter container / item rows...">
+              </div>
+              <table class="item-table"><tbody id="std-inv-body">${renderItemRows(rec.item_list_rows, '')}</tbody></table>
+            </div>
+          </details>` : ''}
 
           ${rec.sources ? `
-          <section class="detail-section">
-            <h2>Sources</h2>
-            <p>${escapeHtml(rec.sources)}</p>
-          </section>` : ''}
-
-          <section class="detail-section">
-            <h2>Related Subjects &amp; Tags</h2>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-              ${rec.subjects.length
-                ? rec.subjects.map(s => `<span class="chip chip-static">${escapeHtml(s)}</span>`).join('')
-                : rec.suggested_tags.map(s => `<span class="chip chip-static">${escapeHtml(s)}</span>`).join('') + `<span style="font-size:12.5px; color:var(--text-soft); width:100%; margin-top:4px;"><em>Auto-suggested preview tags — original page had no linked subject taxonomy terms.</em></span>`}
+          <details class="fa-section">
+            <summary>
+              <span class="sum-left">Sources</span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="section-body">
+              <p>${escapeHtml(rec.sources)}</p>
             </div>
-          </section>
+          </details>` : ''}
+
+          <details class="fa-section" open>
+            <summary>
+              <span class="sum-left">Subject Headings <span class="sum-meta">(${subjItems.length} ${rec.subjects.length ? 'terms' : 'auto-suggested'})</span></span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="section-body">
+              <div class="subject-list">
+                ${subjItems.map(s => `<span class="chip chip-static">${escapeHtml(s)}</span>`).join('')}
+              </div>
+              <p style="font-size:12.5px; color:var(--text-soft); margin-top:10px;"><em>${escapeHtml(subjNote)}</em></p>
+            </div>
+          </details>
         </div>
 
         <aside class="meta-card">
@@ -233,6 +325,28 @@
         </aside>
       </div>
     `;
+
+    const allDetails = () => Array.from(document.querySelectorAll('details.fa-section'));
+    document.getElementById('expand-all-btn').addEventListener('click', () => allDetails().forEach(d => d.open = true));
+    document.getElementById('collapse-all-btn').addEventListener('click', () => allDetails().forEach(d => d.open = false));
+
+    const invFilter = document.getElementById('std-inv-filter');
+    if (invFilter) {
+      const invBody = document.getElementById('std-inv-body');
+      invFilter.addEventListener('input', () => {
+        invBody.innerHTML = renderItemRows(rec.item_list_rows, invFilter.value);
+      });
+    }
+
+    // Expand all sections automatically when printing
+    let prevOpen = [];
+    window.addEventListener('beforeprint', () => {
+      prevOpen = allDetails().map(d => d.open);
+      allDetails().forEach(d => d.open = true);
+    });
+    window.addEventListener('afterprint', () => {
+      allDetails().forEach((d, i) => d.open = Boolean(prevOpen[i]));
+    });
   </script>
 </body>
 </html>

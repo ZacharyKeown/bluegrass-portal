@@ -13,12 +13,11 @@
       margin: 16px 0 24px;
     }
     .glance-item {
-      background: var(--surface);
+      background: #fafafa;
       border: 1px solid var(--border);
       border-top: 3px solid var(--filson-purple);
       border-radius: var(--radius);
       padding: 12px 14px;
-      box-shadow: var(--shadow-sm);
     }
     .glance-label {
       font-size: 11px;
@@ -39,18 +38,17 @@
     }
     .toc-layout {
       display: grid;
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 245px 1fr;
       gap: 28px;
       align-items: start;
     }
     .toc-nav {
       position: sticky;
       top: 16px;
-      background: var(--surface);
+      background: #fafafa;
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 14px;
-      box-shadow: var(--shadow-sm);
     }
     .toc-nav h2 {
       margin: 0 0 8px;
@@ -63,7 +61,7 @@
     .toc-nav a {
       display: block;
       padding: 7px 10px;
-      border-radius: 5px;
+      border-radius: 4px;
       font-size: 13.5px;
       color: var(--text-muted);
       border-left: 3px solid transparent;
@@ -82,33 +80,69 @@
     .toc-actions {
       margin-top: 14px;
       padding-top: 12px;
-      border-top: 1px solid var(--surface-subtle);
+      border-top: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 7px;
     }
-    .doc-section {
-      background: var(--surface);
+    details.doc-section {
+      background: #ffffff;
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 24px 28px;
-      margin-bottom: 20px;
+      margin-bottom: 14px;
       scroll-margin-top: 18px;
-      box-shadow: var(--shadow-sm);
+      overflow: hidden;
     }
-    .doc-section h2 {
-      margin: 0 0 12px;
-      font-size: 21px;
+    details.doc-section > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 700;
       color: var(--filson-purple);
-      padding-bottom: 6px;
-      border-bottom: 2px solid var(--filson-gold);
+      background: #fafafa;
+      border-bottom: 1px solid transparent;
+      user-select: none;
     }
-    .doc-section p {
+    details.doc-section > summary::-webkit-details-marker { display: none; }
+    details.doc-section > summary:hover { background: var(--filson-purple-tint); }
+    details.doc-section[open] > summary {
+      background: #ffffff;
+      border-bottom: 1px solid var(--filson-gold);
+    }
+    .sum-left {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sum-meta {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+    .sum-chevron {
+      font-size: 13px;
+      color: var(--filson-purple);
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+    details.doc-section[open] > summary .sum-chevron {
+      transform: rotate(90deg);
+    }
+    .doc-body {
+      padding: 20px 24px 24px;
+    }
+    .doc-body p {
       margin: 0 0 12px;
       white-space: pre-line;
-      max-width: 74ch;
+      max-width: 76ch;
     }
-    .doc-section p:last-child { margin-bottom: 0; }
+    .doc-body p:last-child { margin-bottom: 0; }
     .inv-table {
       width: 100%;
       border-collapse: collapse;
@@ -124,9 +158,10 @@
       background: var(--filson-purple-tint);
       color: var(--filson-purple);
       font-weight: 700;
+      border-top: 1px solid #d9cde3;
     }
     .cite-box {
-      background: var(--bg);
+      background: #fafafa;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px;
@@ -141,7 +176,7 @@
     @media print {
       #proto-header .proto-bar, .toc-nav, #sample-picker, .toolbar-panel, .no-print { display: none !important; }
       .toc-layout { display: block; }
-      .doc-section { box-shadow: none; break-inside: avoid; }
+      details.doc-section { break-inside: avoid; }
     }
   </style>
 </head>
@@ -153,19 +188,25 @@
   <script src="data/finding-aids.js"></script>
   <script src="assets/common.js"></script>
   <script>
-    renderChrome('d2', 'Detail Layout 2 — Sticky TOC & Interactive Inventory');
+    renderChrome('d2');
     const id = new URLSearchParams(location.search).get('id');
     const rec = getSampleById(id);
     document.title = `${rec.title} — Detail 2 Prototype`;
 
+    const subjItems = rec.subjects.length ? rec.subjects : rec.suggested_tags;
     const sections = [
       { id: 'overview', label: 'Overview & Rights' },
       { id: 'scope', label: 'Scope & Content' },
       rec.bio_historical_note ? { id: 'history', label: 'Historical / Bio Note' } : null,
-      (rec.has_item_list && rec.item_list_rows.length) ? { id: 'inventory', label: `Container List (${rec.item_list_count})` } : null,
+      (rec.has_item_list && rec.item_list_rows.length) ? { id: 'inventory', label: `Container List (${rec.item_list_rows.length})` } : null,
       rec.sources ? { id: 'sources', label: 'Sources' } : null,
+      { id: 'subjects', label: `Subject Headings (${subjItems.length})` },
       { id: 'cite', label: 'Cite & Access' },
     ].filter(Boolean);
+
+    function isBoxHeader(txt) {
+      return /^(?:Box|Series|Subseries)\s+(?:\d+|[IVX]+)\b/i.test(txt) && txt.length < 70 && !txt.includes(': ');
+    }
 
     function renderInventoryRows(filter) {
       const q = (filter || '').trim().toLowerCase();
@@ -174,8 +215,7 @@
       return rows.map(r => {
         if (r.length > 1) return `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`;
         const txt = r[0] || '';
-        const isBox = /^(Box|Folder|Volume|Series|Roll)\s+\d+/i.test(txt) && txt.length < 40;
-        return `<tr class="${isBox ? 'box-row' : ''}"><td>${escapeHtml(txt)}</td></tr>`;
+        return `<tr class="${isBoxHeader(txt) ? 'box-row' : ''}"><td>${escapeHtml(txt)}</td></tr>`;
       }).join('');
     }
 
@@ -223,6 +263,8 @@
           <h2>Contents</h2>
           ${sections.map((s, i) => `<a href="#${s.id}" data-sec="${s.id}" class="${i === 0 ? 'active' : ''}">${escapeHtml(s.label)}</a>`).join('')}
           <div class="toc-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="toc-expand-all">Expand All Sections</button>
+            <button type="button" class="btn btn-outline btn-sm" id="toc-collapse-all">Collapse All</button>
             ${rec.has_pdf ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(rec.pdf_url)}" target="_blank" rel="noopener">Download PDF</a>` : ''}
             <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print Finding Aid</button>
             <a class="btn btn-outline btn-sm" href="detail-standard.html?id=${encodeURIComponent(rec.id)}">Compare Detail 1</a>
@@ -231,62 +273,116 @@
         </aside>
 
         <div>
-          <section id="overview" class="doc-section">
-            <h2>Overview &amp; Rights</h2>
-            <p><strong>Creator:</strong> ${escapeHtml(rec.creator || 'Not parsed')}</p>
-            <p><strong>Held by:</strong> The Filson Historical Society (${escapeHtml(rec.call_prefix)})</p>
-            <p><strong>Rights &amp; Access:</strong> ${escapeHtml(rec.rights || 'Please contact The Filson Historical Society for reproduction and access details.')}</p>
-            ${(rec.created_by || rec.date_created || rec.date_updated) ? `<p style="font-size:13.5px; color:var(--text-muted);"><strong>Finding Aid Info:</strong> ${[rec.created_by && `Created by ${rec.created_by}`, rec.date_created && `on ${rec.date_created}`, rec.date_updated && `(Last updated ${rec.date_updated})`].filter(Boolean).join(' ')}</p>` : ''}
-            <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:6px;">
-              ${(rec.subjects.length ? rec.subjects : rec.suggested_tags).map(t => `<span class="chip chip-static">${escapeHtml(t)}</span>`).join('')}
+          <details id="overview" class="doc-section" open>
+            <summary>
+              <span class="sum-left">Overview &amp; Rights</span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="doc-body">
+              <p><strong>Creator:</strong> ${escapeHtml(rec.creator || 'Not parsed')}</p>
+              <p><strong>Held by:</strong> The Filson Historical Society (${escapeHtml(rec.call_prefix)})</p>
+              <p><strong>Rights &amp; Access:</strong> ${escapeHtml(rec.rights || 'Please contact The Filson Historical Society for reproduction and access details.')}</p>
+              ${(rec.created_by || rec.date_created || rec.date_updated) ? `<p style="font-size:13.5px; color:var(--text-muted);"><strong>Finding Aid Info:</strong> ${[rec.created_by && `Created by ${rec.created_by}`, rec.date_created && `on ${rec.date_created}`, rec.date_updated && `(Last updated ${rec.date_updated})`].filter(Boolean).join(' ')}</p>` : ''}
             </div>
-          </section>
+          </details>
 
-          <section id="scope" class="doc-section">
-            <h2>Scope and Content Note</h2>
-            <p>${escapeHtml(rec.scope_note || 'No scope and content note parsed.')}</p>
-          </section>
+          <details id="scope" class="doc-section" open>
+            <summary>
+              <span class="sum-left">Scope and Content Note</span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="doc-body">
+              <p>${escapeHtml(rec.scope_note || 'No scope and content note parsed.')}</p>
+            </div>
+          </details>
 
           ${rec.bio_historical_note ? `
-          <section id="history" class="doc-section">
-            <h2>Historical / Biographical Note</h2>
-            <p>${escapeHtml(rec.bio_historical_note)}</p>
-          </section>` : ''}
+          <details id="history" class="doc-section">
+            <summary>
+              <span class="sum-left">Historical / Biographical Note <span class="sum-meta">(${Math.max(1, Math.round(rec.bio_historical_note.split(/\s+/).length))} words)</span></span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="doc-body">
+              <p>${escapeHtml(rec.bio_historical_note)}</p>
+            </div>
+          </details>` : ''}
 
           ${(rec.has_item_list && rec.item_list_rows.length) ? `
-          <section id="inventory" class="doc-section">
-            <h2>Container / Item List</h2>
-            <div class="search-input-wrap no-print" style="max-width:420px;">
-              <input id="inv-filter" class="search-input" type="search" placeholder="Filter items in this box/container list...">
+          <details id="inventory" class="doc-section">
+            <summary>
+              <span class="sum-left">Container / Item List <span class="sum-meta">(${rec.item_list_rows.length} rows)</span></span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="doc-body">
+              <div class="search-input-wrap no-print" style="max-width:420px;">
+                <input id="inv-filter" class="search-input" type="search" placeholder="Filter items in this box/container list...">
+              </div>
+              <p id="inv-note" style="font-size:12.5px; color:var(--text-muted); margin-top:8px;">Full parsed container list (${rec.item_list_rows.length} rows).</p>
+              <div style="overflow-x:auto;">
+                <table class="inv-table"><tbody id="inv-body">${renderInventoryRows('')}</tbody></table>
+              </div>
             </div>
-            <p id="inv-note" style="font-size:12.5px; color:var(--text-muted); margin-top:8px;">Showing parsed preview (${rec.item_list_rows.length} of ${rec.item_list_count} rows).</p>
-            <div style="overflow-x:auto;">
-              <table class="inv-table"><tbody id="inv-body">${renderInventoryRows('')}</tbody></table>
-            </div>
-          </section>` : ''}
+          </details>` : ''}
 
           ${rec.sources ? `
-          <section id="sources" class="doc-section">
-            <h2>Sources</h2>
-            <p>${escapeHtml(rec.sources)}</p>
-          </section>` : ''}
+          <details id="sources" class="doc-section">
+            <summary>
+              <span class="sum-left">Sources</span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="doc-body">
+              <p>${escapeHtml(rec.sources)}</p>
+            </div>
+          </details>` : ''}
 
-          <section id="cite" class="doc-section">
-            <h2>Cite &amp; Request Access</h2>
-            <div class="segmented no-print" role="tablist" aria-label="Citation style">
-              <button type="button" class="active" data-cite="chicago">Chicago</button>
-              <button type="button" data-cite="apa">APA</button>
-              <button type="button" data-cite="mla">MLA</button>
+          <details id="subjects" class="doc-section">
+            <summary>
+              <span class="sum-left">Subject Headings <span class="sum-meta">(${subjItems.length} ${rec.subjects.length ? 'terms' : 'auto-suggested'})</span></span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="doc-body">
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                ${subjItems.map(t => `<span class="chip chip-static">${escapeHtml(t)}</span>`).join('')}
+              </div>
+              <p style="font-size:12.5px; color:var(--text-soft); margin-top:10px;"><em>${rec.subjects.length ? (rec.subjects_style === 'linked' ? 'Extracted from linked subject headings.' : 'Extracted from plain-text Subject Headings on the live page.') : 'Auto-suggested preview tags — original page had no Subject Headings section.'}</em></p>
             </div>
-            <div id="cite-text" class="cite-box">${escapeHtml(buildCitation(rec, 'chicago'))}</div>
-            <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;" class="no-print">
-              <button type="button" class="btn btn-purple btn-sm" id="copy-cite-btn">Copy Citation</button>
-              <a class="btn btn-sage btn-sm" href="https://filsonhistorical.org/research/visit/" target="_blank" rel="noopener">Plan a Visit / Request Materials &nearr;</a>
+          </details>
+
+          <details id="cite" class="doc-section" open>
+            <summary>
+              <span class="sum-left">Cite &amp; Request Access</span>
+              <span class="sum-chevron" aria-hidden="true">&#9654;</span>
+            </summary>
+            <div class="doc-body">
+              <div class="segmented no-print" role="tablist" aria-label="Citation style">
+                <button type="button" class="active" data-cite="chicago">Chicago</button>
+                <button type="button" data-cite="apa">APA</button>
+                <button type="button" data-cite="mla">MLA</button>
+              </div>
+              <div id="cite-text" class="cite-box">${escapeHtml(buildCitation(rec, 'chicago'))}</div>
+              <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;" class="no-print">
+                <button type="button" class="btn btn-purple btn-sm" id="copy-cite-btn">Copy Citation</button>
+                <a class="btn btn-sage btn-sm" href="https://filsonhistorical.org/visit/" target="_blank" rel="noopener">Plan a Visit / Request Materials &nearr;</a>
+              </div>
             </div>
-          </section>
+          </details>
         </div>
       </div>
     `;
+
+    const allDetails = () => Array.from(document.querySelectorAll('details.doc-section'));
+    document.getElementById('toc-expand-all').addEventListener('click', () => allDetails().forEach(d => d.open = true));
+    document.getElementById('toc-collapse-all').addEventListener('click', () => allDetails().forEach(d => d.open = false));
+
+    // Clicking a TOC link automatically expands that section
+    const tocLinks = document.querySelectorAll('.toc-nav a[data-sec]');
+    tocLinks.forEach(a => {
+      a.addEventListener('click', () => {
+        const target = document.getElementById(a.dataset.sec);
+        if (target && target.tagName === 'DETAILS') target.open = true;
+        tocLinks.forEach(x => x.classList.toggle('active', x === a));
+      });
+    });
 
     // Citation tabs
     let activeCite = 'chicago';
@@ -313,17 +409,26 @@
     }
 
     // Scroll-spy TOC highlight
-    const tocLinks = document.querySelectorAll('.toc-nav a[data-sec]');
     const observer = new IntersectionObserver(entries => {
       entries.forEach(en => {
         if (en.isIntersecting) {
           tocLinks.forEach(a => a.classList.toggle('active', a.dataset.sec === en.target.id));
         }
       });
-    }, { rootMargin: '-20% 0px -65% 0px' });
+    }, { rootMargin: '-18% 0px -68% 0px' });
     sections.forEach(s => {
       const el = document.getElementById(s.id);
       if (el) observer.observe(el);
+    });
+
+    // Expand all sections automatically when printing
+    let prevOpen = [];
+    window.addEventListener('beforeprint', () => {
+      prevOpen = allDetails().map(d => d.open);
+      allDetails().forEach(d => d.open = true);
+    });
+    window.addEventListener('afterprint', () => {
+      allDetails().forEach((d, i) => d.open = Boolean(prevOpen[i]));
     });
   </script>
 </body>
