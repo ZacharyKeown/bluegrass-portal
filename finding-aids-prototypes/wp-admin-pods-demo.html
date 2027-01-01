@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add New Finding Aid (WordPress + Pods Demo) — Filson Prototype</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    /* Override page background to authentic WordPress Admin light gray */
+    body.wp-admin-body {
+      background: #f0f0f1;
+      color: #3c434a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    /* Classic WordPress Admin Top Bar */
+    .wp-top-bar {
+      background: #1d2327;
+      color: #f0f0f1;
+      height: 32px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .wp-top-left, .wp-top-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .wp-top-bar a {
+      color: #f0f0f1;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .wp-top-bar a:hover { color: #72aee6; }
+
+    /* WP Admin Shell */
+    .wp-shell {
+      display: grid;
+      grid-template-columns: 184px 1fr;
+      min-height: calc(100vh - 70px);
+    }
+
+    /* WP Left Sidebar */
+    .wp-sidebar {
+      background: #1d2327;
+      color: #f0f0f1;
+      padding: 8px 0 24px;
+      font-size: 13px;
+    }
+    .wp-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      color: #f0f0f1;
+      text-decoration: none;
+      opacity: 0.85;
+    }
+    .wp-menu-item:hover {
+      background: #191e23;
+      color: #72aee6;
+      opacity: 1;
+      text-decoration: none;
+    }
+    .wp-menu-item.current {
+      background: #2271b1;
+      color: #ffffff;
+      font-weight: 600;
+      opacity: 1;
+    }
+    .wp-submenu {
+      background: #2c3338;
+      padding: 4px 0 6px;
+    }
+    .wp-submenu a {
+      display: block;
+      padding: 5px 12px 5px 34px;
+      color: rgba(240, 240, 241, 0.78);
+      font-size: 12.5px;
+      text-decoration: none;
+    }
+    .wp-submenu a:hover { color: #72aee6; }
+    .wp-submenu a.sub-current {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .wp-menu-sep {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 8px 0;
+    }
+
+    /* WP Main Work Area */
+    .wp-content {
+      padding: 18px 22px 44px;
+      max-width: 1260px;
+    }
+    .wp-page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .wp-page-head h1 {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 400;
+      color: #1d2327;
+    }
+    .wp-demo-banner {
+      background: #ffffff;
+      border: 1px solid #c3c4c7;
+      border-left: 4px solid var(--filson-gold);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+    .wp-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      border-radius: 3px;
+      border: 1px solid #2271b1;
+      background: #f6f7f7;
+      color: #2271b1;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .wp-btn:hover { background: #f0f0f1; border-color: #0a4b78; color: #0a4b78; text-decoration: none; }
+    .wp-btn-primary {
+      background: #2271b1;
+      border-color: #2271b1;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .wp-btn-primary:hover { background: #135e96; border-color: #135e96; color: #ffffff; }
+    .wp-btn-link-danger {
+      background: transparent;
+      border: none;
+      color: #b32d2e;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 4px;
+    }
+    .wp-btn-link-danger:hover { text-decoration: underline; }
+
+    /* Classic 2-column Post Editor Grid */
+    .wp-editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 18px;
+      align-items: start;
+    }
+    .wp-title-input {
+      width: 100%;
+      font-size: 20px;
+      padding: 8px 12px;
+      border: 1px solid #8c8f94;
+      border-radius: 3px;
+      background: #ffffff;
+      color: #1d2327;
+      margin-bottom: 6px;
+    }
+    .wp-title-input:focus {
+      border-color: #2271b1;
+      box-shadow: 0 0 0 1px #2271b1;
+      outline: none;
+    }
+    .wp-permalink {
+      font-size: 12.5px;
+      color: #646970;
+      margin-bottom: 16px;
+      word-break: break-all;
+    }
+    .wp-permalink code {
+      background: #e9e9eb;
+      padding: 1px 4px;
+      border-radius: 2px;
+      font-size: 12px;
+    }
+    .wp-slug-warn {
+      color: #9e2a2b;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    /* WP Postbox / Meta Box */
+    .postbox {
+      background: #ffffff;
+      border: 1px solid #c3c4c7;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      margin-bottom: 16px;
+    }
+    .postbox-header {
+      padding: 9px 14px;
+      border-bottom: 1px solid #c3c4c7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+    }
+    .postbox-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1d2327;
+    }
+    .pods-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #5b3a70;
+      background: #f4f0f7;
+      border: 1px solid #d9cde3;
+      padding: 1px 6px;
+      border-radius: 2px;
+    }
+    .postbox-inside {
+      padding: 12px 14px;
+    }
+
+    /* Pods Form Rows */
+    .pods-field {
+      margin-bottom: 14px;
+    }
+    .pods-field:last-child { margin-bottom: 0; }
+    .pods-field label {
+      display: block;
+      font-weight: 600;
+      color: #1d2327;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    .pods-req { color: #d63638; margin-left: 2px; }
+    .pods-hint {
+      font-size: 12px;
+      color: #646970;
+      margin-top: 3px;
+    }
+    .pods-input, .pods-textarea, .pods-select {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid #8c8f94;
+      border-radius: 3px;
+      background: #fff;
+      color: #2c3338;
+      font-size: 13px;
+    }
+    .pods-input:focus, .pods-textarea:focus, .pods-select:focus {
+      border-color: #2271b1;
+      box-shadow: 0 0 0 1px #2271b1;
+      outline: none;
+    }
+    .pods-textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .pods-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .pods-three-col {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr 0.8fr;
+      gap: 12px;
+    }
+    .unit-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+    .unit-btns button {
+      font-size: 11px;
+      padding: 2px 7px;
+      background: #f6f7f7;
+      border: 1px solid #c3c4c7;
+      border-radius: 2px;
+      cursor: pointer;
+      color: #3c434a;
+    }
+    .unit-btns button:hover {
+      border-color: #2271b1;
+      color: #2271b1;
+    }
+
+    /* Fake Mini WYSIWYG Bar */
+    .wp-wysiwyg-bar {
+      background: #f6f7f7;
+      border: 1px solid #8c8f94;
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+      padding: 4px 8px;
+      display: flex;
+      gap: 6px;
+      font-size: 12px;
+      color: #50575e;
+    }
+    .wp-wysiwyg-bar span {
+      padding: 1px 6px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      cursor: default;
+    }
+    .wp-wysiwyg-bar + .pods-textarea {
+      border-radius: 0 0 3px 3px;
+    }
+
+    /* Repeatable Container Rows */
+    .inv-mode-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .inv-mode-tabs button {
+      padding: 5px 10px;
+      font-size: 12px;
+      background: #f0f0f1;
+      border: 1px solid #c3c4c7;
+      border-radius: 2px;
+      cursor: pointer;
+      color: #3c434a;
+    }
+    .inv-mode-tabs button.active {
+      background: #ffffff;
+      border-color: #2271b1;
+      color: #2271b1;
+      font-weight: 600;
+    }
+    .repeater-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+    }
+    .repeater-table th {
+      text-align: left;
+      font-size: 11.5px;
+      color: #50575e;
+      padding: 5px 6px;
+      background: #f6f7f7;
+      border: 1px solid #dcdcde;
+    }
+    .repeater-table td {
+      padding: 4px;
+      border: 1px solid #dcdcde;
+      vertical-align: top;
+    }
+    .repeater-table input {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1px solid #c3c4c7;
+      border-radius: 2px;
+      font-size: 12.5px;
+    }
+
+    /* Sidebar taxonomy checklist & tags */
+    .tax-list {
+      max-height: 190px;
+      overflow-y: auto;
+      border: 1px solid #dcdcde;
+      background: #fdfdfd;
+      padding: 6px 8px;
+    }
+    .tax-list label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0;
+      font-weight: 400;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .selected-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .wp-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #f0f0f1;
+      border: 1px solid #c3c4c7;
+      border-radius: 2px;
+      padding: 2px 6px;
+      font-size: 12px;
+    }
+    .wp-tag button {
+      background: transparent;
+      border: none;
+      color: #646970;
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .wp-tag button:hover { color: #b32d2e; }
+
+    /* Validation checklist */
+    .check-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 12.5px;
+    }
+    .check-list li {
+      padding: 3px 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .chk-ok { color: #007017; font-weight: 700; }
+    .chk-miss { color: #9e2a2b; font-weight: 700; }
+
+    /* Publish footer inside box */
+    .publish-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: #f6f7f7;
+      border-top: 1px solid #c3c4c7;
+    }
+
+    /* Live Output Preview Modal */
+    .preview-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 35, 39, 0.6);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .preview-backdrop.open { display: flex; }
+    .preview-modal {
+      background: #ffffff;
+      width: min(920px, 100%);
+      max-height: 90vh;
+      border-radius: 3px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .preview-modal-head {
+      background: var(--filson-purple);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-bottom: 2px solid var(--filson-gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .preview-modal-body {
+      padding: 22px 26px;
+      overflow-y: auto;
+      font-family: 'Lato', Helvetica, Arial, sans-serif;
+      color: #333333;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .pdf-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px dashed #8c8f94;
+      background: #fafafa;
+      border-radius: 3px;
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 960px) {
+      .wp-shell { grid-template-columns: 1fr; }
+      .wp-sidebar { display: none; }
+      .wp-editor-grid { grid-template-columns: 1fr; }
+      .pods-two-col, .pods-three-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="wp-admin-body">
+  <!-- Slim Prototype Switcher Bar -->
+  <div id="proto-switcher"></div>
+
+  <!-- Classic WordPress Admin Top Bar -->
+  <div class="wp-top-bar" aria-label="WordPress admin bar mockup">
+    <div class="wp-top-left">
+      <a href="v1-az-directory.html" title="Return to prototype directory"><strong>The Filson Historical Society</strong></a>
+      <a href="wp-admin-pods-demo.html">+ New</a>
+      <a href="index.html">View Prototype Hub</a>
+    </div>
+    <div class="wp-top-right">
+      <span>Howdy, Archivist</span>
+    </div>
+  </div>
+
+  <div class="wp-shell">
+    <!-- Classic WP Admin Left Sidebar -->
+    <aside class="wp-sidebar" aria-label="WordPress admin menu mockup">
+      <a class="wp-menu-item" href="index.html">&#9632; Dashboard</a>
+      <a class="wp-menu-item" href="index.html">&#9998; Posts</a>
+      <a class="wp-menu-item" href="index.html">&#9635; Media</a>
+      <a class="wp-menu-item" href="index.html">&#9776; Pages</a>
+      <div class="wp-menu-sep"></div>
+      <a class="wp-menu-item current" href="wp-admin-pods-demo.html">&#128193; Finding Aids</a>
+      <div class="wp-submenu">
+        <a href="v1-az-directory.html">All Finding Aids (893)</a>
+        <a href="wp-admin-pods-demo.html" class="sub-current">Add New</a>
+        <a href="automation-blueprint.html">Material Formats</a>
+        <a href="automation-blueprint.html">Collection Prefixes</a>
+        <a href="automation-blueprint.html">Subject Headings</a>
+      </div>
+      <div class="wp-menu-sep"></div>
+      <a class="wp-menu-item" href="automation-blueprint.html">&#9881; Pods Admin</a>
+      <a class="wp-menu-item" href="index.html">&#9673; Appearance</a>
+      <a class="wp-menu-item" href="index.html">&#10010; Plugins</a>
+      <a class="wp-menu-item" href="index.html">&#9787; Users</a>
+    </aside>
+
+    <!-- Main Editor Area -->
+    <main class="wp-content">
+      <div class="wp-page-head">
+        <h1>Add New Finding Aid</h1>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" class="wp-btn" id="load-abramson">Load Example: Abramson Photos</button>
+          <button type="button" class="wp-btn" id="load-abell">Load Example: Abell Papers</button>
+          <button type="button" class="wp-btn" id="clear-form">Clear Form</button>
+        </div>
+      </div>
+
+      <div class="wp-demo-banner">
+        <span><strong>Interactive Staff Entry Mockup:</strong> This shows what adding a new finding aid inside WordPress + <strong>Pods</strong> would look like — replacing manual HTML/CSS pasting with guided fields, automatic validation, and consistent front-end output. <em>Nothing typed here is saved to a server.</em></span>
+        <button type="button" class="wp-btn wp-btn-primary" id="top-preview-btn">Preview Generated Output</button>
+      </div>
+
+      <form id="pods-form" onsubmit="event.preventDefault(); openPreviewModal();">
+        <div class="wp-editor-grid">
+          <!-- Main Column -->
+          <div>
+            <!-- Post Title + Live Slug Sanitizer -->
+            <input id="f-title" class="wp-title-input" type="text" placeholder="Add finding aid title (e.g., Smith, John Papers, 1890-1945)">
+            <div class="wp-permalink">
+              <strong>Permalink:</strong>
+              <code>https://filsonhistorical.org/research-doc/<span id="slug-out">your-collection-slug</span>/</code>
+              <span id="slug-warning" class="wp-slug-warn"></span>
+            </div>
+
+            <!-- Meta Box 1: Core Identification -->
+            <section class="postbox">
+              <div class="postbox-header">
+                <h2>Core Identification</h2>
+                <span class="pods-tag">Pods Fields</span>
+              </div>
+              <div class="postbox-inside">
+                <div class="pods-two-col pods-field">
+                  <div>
+                    <label for="f-call">Call / Location Number <span class="pods-req">*</span></label>
+                    <input id="f-call" class="pods-input" type="text" placeholder="e.g., Mss. A A141 or 020PC15">
+                    <div class="pods-hint" id="prefix-hint">Auto-detects Collection Prefix taxonomy as you type.</div>
+                  </div>
+                  <div>
+                    <label for="f-creator">Creator <span class="pods-req">*</span></label>
+                    <input id="f-creator" class="pods-input" type="text" placeholder="e.g., Abell, Irvin, 1876-1949">
+                    <div class="pods-hint">Person, family, or organization responsible for the records.</div>
+                  </div>
+                </div>
+
+                <div class="pods-three-col pods-field">
+                  <div>
+                    <label for="f-dates">Date Span (Display) <span class="pods-req">*</span></label>
+                    <input id="f-dates" class="pods-input" type="text" placeholder="e.g., 1894-1944 (bulk: 1916-1919)">
+                  </div>
+                  <div>
+                    <label for="f-start-year">Start Year</label>
+                    <input id="f-start-year" class="pods-input" type="number" placeholder="1894">
+                  </div>
+                  <div>
+                    <label for="f-end-year">End Year</label>
+                    <input id="f-end-year" class="pods-input" type="number" placeholder="1944">
+                  </div>
+                </div>
+
+                <div class="pods-field">
+                  <label for="f-extent">Size / Extent <span class="pods-req">*</span></label>
+                  <input id="f-extent" class="pods-input" type="text" placeholder="e.g., 1.0 cubic foot (2 boxes)">
+                  <div class="unit-btns">
+                    <span style="font-size:11px; color:#646970; align-self:center;">Quick append:</span>
+                    <button type="button" data-append=" cubic foot">cubic foot</button>
+                    <button type="button" data-append=" cu. ft.">cu. ft.</button>
+                    <button type="button" data-append=" box(es)">box(es)</button>
+                    <button type="button" data-append=" folders">folders</button>
+                    <button type="button" data-append=" rolls">rolls</button>
+                    <button type="button" data-append=" items">items</button>
+                  </div>
+                </div>
+
+                <div class="pods-field">
+                  <label for="f-rights">Rights Statement <span class="pods-req">*</span></label>
+                  <textarea id="f-rights" class="pods-textarea" style="min-height:58px;">The collection is open for research. Property rights reside with The Filson Historical Society. Copyright may be retained by the creators or their heirs.</textarea>
+                  <div class="pods-hint">Pre-filled automatically with standard Filson rights text — edit only for restricted collections.</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Meta Box 2: Descriptive Notes -->
+            <section class="postbox">
+              <div class="postbox-header">
+                <h2>Descriptive Notes</h2>
+                <span class="pods-tag">Pods WYSIWYG</span>
+              </div>
+              <div class="postbox-inside">
+                <div class="pods-field">
+                  <label for="f-scope">Scope and Content Note <span class="pods-req">*</span></label>
+                  <div class="wp-wysiwyg-bar"><span><strong>B</strong></span><span><em>I</em></span><span>&#8226; List</span><span>&#128279; Link</span></div>
+                  <textarea id="f-scope" class="pods-textarea" style="min-height:110px;" placeholder="Summarize what is in the collection, key topics, formats, and notable items..."></textarea>
+                  <div class="pods-hint">First ~200 characters automatically become the preview excerpt on V3 (Card Grid) and V4 (Faceted Explorer).</div>
+                </div>
+
+                <div class="pods-field">
+                  <label for="f-bio">Historical / Biographical Note</label>
+                  <div class="wp-wysiwyg-bar"><span><strong>B</strong></span><span><em>I</em></span><span>&#8226; List</span><span>&#128279; Link</span></div>
+                  <textarea id="f-bio" class="pods-textarea" placeholder="Optional background on the person, family, or organization..."></textarea>
+                </div>
+
+                <div class="pods-two-col pods-field">
+                  <div>
+                    <label for="f-arrangement">Arrangement Note</label>
+                    <textarea id="f-arrangement" class="pods-textarea" style="min-height:70px;" placeholder="Optional (e.g., Organized into two series: Correspondence and Photographs.)"></textarea>
+                  </div>
+                  <div>
+                    <label for="f-sources">Sources</label>
+                    <textarea id="f-sources" class="pods-textarea" style="min-height:70px;" placeholder="Optional bibliographic or processing sources..."></textarea>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Meta Box 3: Container / Item List -->
+            <section class="postbox">
+              <div class="postbox-header">
+                <h2>Container / Item List</h2>
+                <span class="pods-tag">Pods Repeater</span>
+              </div>
+              <div class="postbox-inside">
+                <div class="inv-mode-tabs">
+                  <button type="button" id="tab-repeater" class="active">Structured Rows (Recommended)</button>
+                  <button type="button" id="tab-paste">Paste Legacy Text / List</button>
+                </div>
+
+                <div id="inv-repeater-pane">
+                  <table class="repeater-table">
+                    <thead>
+                      <tr>
+                        <th style="width:16%;">Box / Series</th>
+                        <th style="width:18%;">Folder / Item #</th>
+                        <th>Description</th>
+                        <th style="width:36px;"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="repeater-body"></tbody>
+                  </table>
+                  <button type="button" class="wp-btn" id="add-row-btn">+ Add Container Row</button>
+                  <span class="pods-hint" style="margin-left:10px;">Automatically renders as a searchable, collapsible table on the front end.</span>
+                </div>
+
+                <div id="inv-paste-pane" style="display:none;">
+                  <textarea id="f-inv-raw" class="pods-textarea" style="min-height:130px;" placeholder="Paste one item per line (ideal for large 100+ roll architectural inventories)..."></textarea>
+                  <div class="pods-hint">Fallback option when importing long legacy lists without re-keying each row.</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Meta Box 4: PDF & Administrative Provenance -->
+            <section class="postbox">
+              <div class="postbox-header">
+                <h2>PDF Attachment &amp; Processing Info</h2>
+                <span class="pods-tag">Pods File + Meta</span>
+              </div>
+              <div class="postbox-inside">
+                <div class="pods-field">
+                  <label>Finding Aid PDF (Optional)</label>
+                  <div class="pdf-pill-row">
+                    <span id="pdf-status-text">No PDF attached &mdash; will display as a web-only finding aid.</span>
+                    <div style="display:flex; gap:6px;">
+                      <button type="button" class="wp-btn" id="attach-pdf-btn">Attach Sample PDF</button>
+                      <button type="button" class="wp-btn-link-danger" id="remove-pdf-btn" style="display:none;">Remove</button>
+                    </div>
+                  </div>
+                  <div class="pods-hint">Every attached PDF automatically renders the same burnt-orange <strong>Download PDF</strong> button on the live page.</div>
+                </div>
+
+                <div class="pods-three-col pods-field">
+                  <div>
+                    <label for="f-by">Processed / Created By</label>
+                    <input id="f-by" class="pods-input" type="text" placeholder="Archivist name">
+                  </div>
+                  <div>
+                    <label for="f-created">Date Created</label>
+                    <input id="f-created" class="pods-input" type="date">
+                  </div>
+                  <div>
+                    <label for="f-updated">Last Updated</label>
+                    <input id="f-updated" class="pods-input" type="date">
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Sidebar -->
+          <div>
+            <!-- Publish Box -->
+            <section class="postbox">
+              <div class="postbox-header"><h2>Publish</h2></div>
+              <div class="postbox-inside" style="font-size:12.5px;">
+                <p style="margin:0 0 8px;"><strong>Status:</strong> <span id="status-badge">Draft</span></p>
+                <p style="margin:0 0 8px;"><strong>Visibility:</strong> Public</p>
+                <p style="margin:0 0 12px;"><strong>Post Type:</strong> <code>research-doc</code></p>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="wp-btn" onclick="window.showToast('Mockup: Saved as Draft')">Save Draft</button>
+                  <button type="button" class="wp-btn" id="side-preview-btn">Preview</button>
+                </div>
+              </div>
+              <div class="publish-actions">
+                <button type="button" class="wp-btn-link-danger" id="trash-btn">Clear</button>
+                <button type="submit" class="wp-btn wp-btn-primary">Publish Finding Aid</button>
+              </div>
+            </section>
+
+            <!-- Live Quality Checklist -->
+            <section class="postbox">
+              <div class="postbox-header"><h2>Standardization Check</h2></div>
+              <div class="postbox-inside">
+                <ul id="validation-list" class="check-list"></ul>
+              </div>
+            </section>
+
+            <!-- Material Format Taxonomy -->
+            <section class="postbox">
+              <div class="postbox-header"><h2>Material Format</h2><span class="pods-tag">Taxonomy</span></div>
+              <div class="postbox-inside">
+                <div class="tax-list" id="format-tax"></div>
+              </div>
+            </section>
+
+            <!-- Collection Prefix Taxonomy -->
+            <section class="postbox">
+              <div class="postbox-header"><h2>Collection Prefix</h2><span class="pods-tag">Taxonomy</span></div>
+              <div class="postbox-inside">
+                <select id="f-prefix" class="pods-select">
+                  <option value="Unassigned">&mdash; Auto-detect from Call # &mdash;</option>
+                  <option value="Mss. A (Manuscripts)">Mss. A (Manuscripts)</option>
+                  <option value="Mss. AR (Architectural)">Mss. AR (Architectural)</option>
+                  <option value="Mss. BB (Business)">Mss. BB (Business)</option>
+                  <option value="Mss. BD (Organizations)">Mss. BD (Organizations)</option>
+                  <option value="Mss. C (Special/AV)">Mss. C (Special/AV)</option>
+                  <option value="PC (Photo & Visual)">PC (Photo &amp; Visual)</option>
+                </select>
+              </div>
+            </section>
+
+            <!-- Subject Headings Taxonomy -->
+            <section class="postbox">
+              <div class="postbox-header"><h2>Subject Headings</h2><span class="pods-tag">Taxonomy</span></div>
+              <div class="postbox-inside">
+                <div style="display:flex; gap:4px;">
+                  <input id="f-subj-input" class="pods-input" type="text" list="subject-suggestions" placeholder="Add or pick existing term...">
+                  <button type="button" class="wp-btn" id="add-subj-btn">Add</button>
+                </div>
+                <datalist id="subject-suggestions"></datalist>
+                <div class="pods-hint">Autocomplete pulls from existing terms to prevent duplicates.</div>
+                <div id="selected-subjects" class="selected-tags"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- Live Output Preview Modal -->
+  <div id="preview-backdrop" class="preview-backdrop" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="preview-modal">
+      <div class="preview-modal-head">
+        <div>
+          <strong id="pm-title" style="font-size:15px;">Generated Live Output Preview</strong>
+          <div style="font-size:12px; opacity:0.85;">Rendered automatically from the Pods fields you filled in</div>
+        </div>
+        <button type="button" id="pm-close" style="background:rgba(255,255,255,0.16); color:#fff; border:none; width:30px; height:30px; border-radius:2px; font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+      <div id="pm-body" class="preview-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="data/finding-aids.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    // Render only the top Prototype Switcher Bar (keep WP Admin chrome intact!)
+    (function () {
+      const items = [
+        { href: 'index.html', label: 'Hub', id: 'hub' },
+        { href: 'v1-az-directory.html', label: 'V1: A–Z Directory', id: 'v1' },
+        { href: 'v2-data-table.html', label: 'V2: Sortable Table', id: 'v2' },
+        { href: 'v3-card-grid.html', label: 'V3: Card Grid', id: 'v3' },
+        { href: 'v4-faceted-explorer.html', label: 'V4: Faceted Explorer', id: 'v4' },
+        { href: 'detail-standard.html', label: 'Detail 1: Standard', id: 'd1' },
+        { href: 'detail-interactive.html', label: 'Detail 2: Interactive TOC', id: 'd2' },
+        { href: 'wp-admin-pods-demo.html', label: 'WP Admin: Add New', id: 'wp' },
+        { href: 'automation-blueprint.html', label: 'Automation & Pods Plan', id: 'bp' },
+      ];
+      document.getElementById('proto-switcher').innerHTML = `
+        <div class="proto-bar" aria-label="Prototype switcher">
+          <div class="proto-bar-inner">
+            <span class="proto-bar-label">Prototype Preview</span>
+            <nav class="proto-nav">${items.map(i => `<a href="${i.href}"${i.id === 'wp' ? ' class="active"' : ''}>${escapeHtml(i.label)}</a>`).join('')}</nav>
+          </div>
+        </div>
+      `;
+    })();
+
+    const FORMATS = [
+      'Personal Papers',
+      'Family Papers',
+      'Organizational & Business Records',
+      'Photographs & Visual Materials',
+      'Architectural Drawings',
+      'Diaries, Letters & Scrapbooks',
+      'Audio / Visual',
+      'Genealogy',
+      'Maps & Plats',
+    ];
+
+    // Collect real unique subject headings from our 20 parsed samples for autocomplete!
+    const allSubjects = Array.from(new Set(
+      (window.FILSON_DATA.samples || []).flatMap(s => s.subjects || [])
+    )).sort();
+    document.getElementById('subject-suggestions').innerHTML =
+      allSubjects.slice(0, 120).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+
+    document.getElementById('format-tax').innerHTML = FORMATS.map(f =>
+      `<label><input type="checkbox" name="mat_format" value="${escapeHtml(f)}"> ${escapeHtml(f)}</label>`
+    ).join('');
+
+    let pdfAttached = '';
+    let chosenSubjects = [];
+    let invMode = 'repeater';
+
+    const elTitle = document.getElementById('f-title');
+    const elCall = document.getElementById('f-call');
+    const elCreator = document.getElementById('f-creator');
+    const elDates = document.getElementById('f-dates');
+    const elStart = document.getElementById('f-start-year');
+    const elEnd = document.getElementById('f-end-year');
+    const elExtent = document.getElementById('f-extent');
+    const elRights = document.getElementById('f-rights');
+    const elScope = document.getElementById('f-scope');
+    const elBio = document.getElementById('f-bio');
+    const elArr = document.getElementById('f-arrangement');
+    const elSrc = document.getElementById('f-sources');
+    const elPrefix = document.getElementById('f-prefix');
+    const elBy = document.getElementById('f-by');
+    const elCreated = document.getElementById('f-created');
+    const elUpdated = document.getElementById('f-updated');
+    const elInvRaw = document.getElementById('f-inv-raw');
+    const elRepBody = document.getElementById('repeater-body');
+
+    function slugify(str) {
+      return (str || '')
+        .replace(/[\u00a0\u202f]/g, ' ')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .trim()
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-') || 'your-collection-slug';
+    }
+
+    function detectPrefix(cn) {
+      const s = (cn || '').replace('/', ' ');
+      if (/Mss\.?\s*AR\b/i.test(s)) return 'Mss. AR (Architectural)';
+      if (/Mss\.?\s*BB\b/i.test(s)) return 'Mss. BB (Business)';
+      if (/Mss\.?\s*BD\b/i.test(s)) return 'Mss. BD (Organizations)';
+      if (/Mss\.?\s*A\b/i.test(s)) return 'Mss. A (Manuscripts)';
+      if (/Mss\.?\s*C\b/i.test(s)) return 'Mss. C (Special/AV)';
+      if (/\d{3}PC/i.test(s)) return 'PC (Photo & Visual)';
+      return 'Unassigned';
+    }
+
+    function addRepeaterRow(box = '', folder = '', desc = '') {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" placeholder="Box 1" value="${escapeHtml(box)}"></td>
+        <td><input type="text" placeholder="Folder 1" value="${escapeHtml(folder)}"></td>
+        <td><input type="text" placeholder="Description of contents..." value="${escapeHtml(desc)}"></td>
+        <td style="text-align:center;"><button type="button" class="wp-btn-link-danger" title="Remove row">&times;</button></td>
+      `;
+      tr.querySelector('button').addEventListener('click', () => { tr.remove(); updateValidation(); });
+      elRepBody.appendChild(tr);
+    }
+
+    function renderSubjects() {
+      const wrap = document.getElementById('selected-subjects');
+      wrap.innerHTML = chosenSubjects.map((s, idx) =>
+        `<span class="wp-tag">${escapeHtml(s)} <button type="button" data-i="${idx}" aria-label="Remove ${escapeHtml(s)}">&times;</button></span>`
+      ).join('');
+      wrap.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          chosenSubjects.splice(Number(b.dataset.i), 1);
+          renderSubjects();
+          updateValidation();
+        });
+      });
+    }
+
+    function updatePdfUi() {
+      const txt = document.getElementById('pdf-status-text');
+      const rm = document.getElementById('remove-pdf-btn');
+      if (pdfAttached) {
+        txt.innerHTML = `Attached: <code>${escapeHtml(pdfAttached)}</code>`;
+        rm.style.display = 'inline';
+      } else {
+        txt.textContent = 'No PDF attached — will display as a web-only finding aid.';
+        rm.style.display = 'none';
+      }
+    }
+
+    function updateValidation() {
+      const rawTitle = elTitle.value;
+      const hasNbsp = /[\u00a0\u202f]/.test(rawTitle);
+      const hasTrail = /[.,;]$/.test(rawTitle.trim());
+      document.getElementById('slug-out').textContent = slugify(rawTitle);
+      const warns = [];
+      if (hasNbsp) warns.push('Invisible NBSP detected (auto-cleaned in slug!)');
+      if (hasTrail) warns.push('Trailing punctuation detected');
+      document.getElementById('slug-warning').textContent = warns.length ? '⚠ ' + warns.join(' • ') : '';
+
+      const detected = detectPrefix(elCall.value);
+      if (detected !== 'Unassigned') {
+        elPrefix.value = detected;
+        document.getElementById('prefix-hint').textContent = `Auto-matched prefix: ${detected}`;
+      }
+
+      // Auto-parse start/end year from Date Span if empty
+      const yrs = (elDates.value.match(/\b(1[6-9]\d{2}|20[0-2]\d)\b/g) || []).map(Number);
+      if (yrs.length && !elStart.value) elStart.value = Math.min(...yrs);
+      if (yrs.length > 1 && !elEnd.value) elEnd.value = Math.max(...yrs);
+
+      const fmts = Array.from(document.querySelectorAll('input[name="mat_format"]:checked')).map(c => c.value);
+      const checks = [
+        { ok: rawTitle.trim().length > 3, label: 'Title entered' },
+        { ok: elCall.value.trim().length > 0, label: 'Call / Location Number' },
+        { ok: elCreator.value.trim().length > 0, label: 'Creator name' },
+        { ok: elDates.value.trim().length > 0, label: 'Date span' },
+        { ok: elExtent.value.trim().length > 0, label: 'Extent / size' },
+        { ok: elScope.value.trim().length > 10, label: 'Scope & Content Note' },
+        { ok: fmts.length > 0, label: 'Material Format selected' },
+        { ok: !hasNbsp && !hasTrail, label: 'Clean title (no stray spaces/punct)' },
+        { ok: chosenSubjects.length > 0, label: `Subject Headings (${chosenSubjects.length})` },
+      ];
+      document.getElementById('validation-list').innerHTML = checks.map(c =>
+        `<li><span class="${c.ok ? 'chk-ok' : 'chk-miss'}">${c.ok ? '&#10003;' : '&bull;'}</span><span>${escapeHtml(c.label)}</span></li>`
+      ).join('');
+    }
+
+    function loadSample(matchStr) {
+      const rec = window.FILSON_DATA.samples.find(s => s.title.toLowerCase().includes(matchStr)) || window.FILSON_DATA.samples[0];
+      elTitle.value = rec.title;
+      elCall.value = rec.call_number === 'Not parsed' ? '' : rec.call_number;
+      elCreator.value = rec.creator;
+      elDates.value = rec.date_span === 'Undated' ? '' : rec.date_span;
+      const yrs = (rec.date_span.match(/\b(1[6-9]\d{2}|20[0-2]\d)\b/g) || []).map(Number);
+      elStart.value = yrs.length ? Math.min(...yrs) : '';
+      elEnd.value = yrs.length > 1 ? Math.max(...yrs) : '';
+      elExtent.value = rec.extent;
+      elRights.value = rec.rights;
+      elScope.value = rec.scope_note;
+      elBio.value = rec.bio_historical_note;
+      elArr.value = rec.arrangement_note || '';
+      elSrc.value = rec.sources || '';
+      elBy.value = rec.created_by || '';
+      elCreated.value = '';
+      elUpdated.value = '';
+      pdfAttached = rec.pdf_url ? rec.pdf_url.split('/').pop() : '';
+      updatePdfUi();
+
+      document.querySelectorAll('input[name="mat_format"]').forEach(cb => {
+        cb.checked = cb.value === rec.format;
+      });
+      chosenSubjects = (rec.subjects || []).slice(0, 8);
+      renderSubjects();
+
+      elRepBody.innerHTML = '';
+      const sampleRows = (rec.item_list_rows || []).slice(0, 6);
+      sampleRows.forEach(r => {
+        const line = r[0] || '';
+        const m = line.match(/^(Folder|Album|Box)\s+([^:]+):\s*(.*)$/i);
+        if (m) addRepeaterRow('Box 1', `${m[1]} ${m[2]}`, m[3]);
+        else if (/^Box\s+\d+/i.test(line)) addRepeaterRow(line, '', '(Container header)');
+        else addRepeaterRow('', '', line);
+      });
+      if (!sampleRows.length) addRepeaterRow('Box 1', 'Folder 1', '');
+
+      updateValidation();
+      window.showToast(`Loaded "${rec.title.slice(0, 34)}…" into form`);
+    }
+
+    function clearForm() {
+      document.getElementById('pods-form').reset();
+      elRights.value = 'The collection is open for research. Property rights reside with The Filson Historical Society. Copyright may be retained by the creators or their heirs.';
+      pdfAttached = '';
+      chosenSubjects = [];
+      updatePdfUi();
+      renderSubjects();
+      elRepBody.innerHTML = '';
+      addRepeaterRow('Box 1', 'Folder 1', '');
+      elPrefix.value = 'Unassigned';
+      document.getElementById('prefix-hint').textContent = 'Auto-detects Collection Prefix taxonomy as you type.';
+      updateValidation();
+    }
+
+    function openPreviewModal() {
+      const fmts = Array.from(document.querySelectorAll('input[name="mat_format"]:checked')).map(c => c.value);
+      const rows = invMode === 'repeater'
+        ? Array.from(elRepBody.querySelectorAll('tr')).map(tr => {
+            const ins = tr.querySelectorAll('input');
+            return [ins[0].value.trim(), ins[1].value.trim(), ins[2].value.trim()];
+          }).filter(r => r.some(Boolean))
+        : elInvRaw.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => ['', '', l]);
+
+      const title = elTitle.value.trim() || 'Untitled Finding Aid';
+      const call = elCall.value.trim() || '[No Call Number]';
+      const dates = elDates.value.trim() || 'Undated';
+      const extent = elExtent.value.trim() || 'Not specified';
+      const slug = slugify(title);
+
+      document.getElementById('pm-body').innerHTML = `
+        <div style="font-size:12.5px; color:#555; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e1ded9;">
+          <strong>V1 Directory Row Preview:</strong><br>
+          <div style="display:flex; justify-content:space-between; gap:12px; margin-top:4px; align-items:baseline;">
+            <span style="color:#3c5896; font-size:15.5px;">${escapeHtml(title)}</span>
+            <span style="font-family:ui-monospace,monospace; font-size:12px; color:#75706a;">${escapeHtml(call)}</span>
+          </div>
+          <div style="font-size:11.5px; color:#75706a; margin-top:2px;">Live URL: <code>https://filsonhistorical.org/research-doc/${escapeHtml(slug)}/</code></div>
+        </div>
+
+        <h1 style="margin:12px 0 8px; font-size:28px; font-weight:400; color:#333; padding-bottom:8px; border-bottom:1px solid #9a7e17;">${escapeHtml(title)}</h1>
+        <div style="font-size:13.5px; color:#555; margin-bottom:16px;">
+          <span style="font-family:ui-monospace,monospace; color:#333;">${escapeHtml(call)}</span> |
+          ${escapeHtml(fmts.join(', ') || 'Unclassified')} |
+          ${escapeHtml(dates)} |
+          ${escapeHtml(extent)} |
+          ${pdfAttached ? '<strong style="color:#9e4314;">PDF Available</strong>' : 'Web Finding Aid'}
+        </div>
+        ${pdfAttached ? `<p style="margin:0 0 16px;"><span class="btn btn-primary btn-sm" style="cursor:default;">Download Finding Aid (${escapeHtml(pdfAttached)})</span></p>` : ''}
+        <p style="margin:0 0 6px;"><strong>Creator:</strong> ${escapeHtml(elCreator.value.trim() || 'Not provided')}</p>
+        <p style="margin:0 0 14px;"><strong>Rights:</strong> ${escapeHtml(elRights.value.trim())}</p>
+        <h3 style="margin:16px 0 6px; color:#3e2250; border-bottom:1px solid #9a7e17; padding-bottom:4px;">Scope and Content Note</h3>
+        <p style="white-space:pre-line;">${escapeHtml(elScope.value.trim() || 'No scope note entered yet.')}</p>
+        ${elBio.value.trim() ? `<h3 style="margin:16px 0 6px; color:#3e2250; border-bottom:1px solid #9a7e17; padding-bottom:4px;">Historical / Biographical Note</h3><p style="white-space:pre-line;">${escapeHtml(elBio.value.trim())}</p>` : ''}
+        ${rows.length ? `<h3 style="margin:16px 0 6px; color:#3e2250; border-bottom:1px solid #9a7e17; padding-bottom:4px;">Container / Item List (${rows.length} rows)</h3>
+          <table style="width:100%; border-collapse:collapse; font-size:13.5px;">
+            ${rows.map(r => `<tr><td style="padding:5px 8px; border-bottom:1px solid #eee; width:14%;"><strong>${escapeHtml(r[0])}</strong></td><td style="padding:5px 8px; border-bottom:1px solid #eee; width:16%;">${escapeHtml(r[1])}</td><td style="padding:5px 8px; border-bottom:1px solid #eee;">${escapeHtml(r[2])}</td></tr>`).join('')}
+          </table>` : ''}
+        ${chosenSubjects.length ? `<h3 style="margin:16px 0 6px; color:#3e2250; border-bottom:1px solid #9a7e17; padding-bottom:4px;">Subject Headings (${chosenSubjects.length})</h3>
+          <ul class="subj-columns">${chosenSubjects.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>` : ''}
+      `;
+      document.getElementById('preview-backdrop').classList.add('open');
+      document.getElementById('status-badge').textContent = 'Previewed (Mockup)';
+    }
+
+    // Wire events
+    document.getElementById('add-row-btn').addEventListener('click', () => addRepeaterRow());
+    document.getElementById('load-abramson').addEventListener('click', () => loadSample('abramson'));
+    document.getElementById('load-abell').addEventListener('click', () => loadSample('abell'));
+    document.getElementById('clear-form').addEventListener('click', clearForm);
+    document.getElementById('trash-btn').addEventListener('click', clearForm);
+    document.getElementById('top-preview-btn').addEventListener('click', openPreviewModal);
+    document.getElementById('side-preview-btn').addEventListener('click', openPreviewModal);
+    document.getElementById('pm-close').addEventListener('click', () => document.getElementById('preview-backdrop').classList.remove('open'));
+    document.getElementById('preview-backdrop').addEventListener('click', e => {
+      if (e.target.id === 'preview-backdrop') e.target.classList.remove('open');
+    });
+
+    document.getElementById('attach-pdf-btn').addEventListener('click', () => {
+      pdfAttached = `${slugify(elTitle.value || 'finding-aid')}.pdf`;
+      updatePdfUi();
+      window.showToast('Sample PDF attached (mockup)');
+    });
+    document.getElementById('remove-pdf-btn').addEventListener('click', () => { pdfAttached = ''; updatePdfUi(); });
+
+    document.getElementById('tab-repeater').addEventListener('click', () => {
+      invMode = 'repeater';
+      document.getElementById('tab-repeater').classList.add('active');
+      document.getElementById('tab-paste').classList.remove('active');
+      document.getElementById('inv-repeater-pane').style.display = 'block';
+      document.getElementById('inv-paste-pane').style.display = 'none';
+    });
+    document.getElementById('tab-paste').addEventListener('click', () => {
+      invMode = 'paste';
+      document.getElementById('tab-paste').classList.add('active');
+      document.getElementById('tab-repeater').classList.remove('active');
+      document.getElementById('inv-paste-pane').style.display = 'block';
+      document.getElementById('inv-repeater-pane').style.display = 'none';
+    });
+
+    document.getElementById('add-subj-btn').addEventListener('click', () => {
+      const inp = document.getElementById('f-subj-input');
+      const v = inp.value.trim();
+      if (v && !chosenSubjects.includes(v)) {
+        chosenSubjects.push(v);
+        renderSubjects();
+        updateValidation();
+      }
+      inp.value = '';
+    });
+    document.getElementById('f-subj-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('add-subj-btn').click(); }
+    });
+
+    document.querySelectorAll('.unit-btns button').forEach(b => {
+      b.addEventListener('click', () => {
+        elExtent.value = (elExtent.value.trim() + b.dataset.append).trim();
+        updateValidation();
+      });
+    });
+
+    document.getElementById('pods-form').addEventListener('input', updateValidation);
+    document.getElementById('pods-form').addEventListener('change', updateValidation);
+
+    // Seed with Abramson example so reviewers immediately see a rich realistic entry!
+    loadSample('abramson');
+  </script>
+</body>
+</html>

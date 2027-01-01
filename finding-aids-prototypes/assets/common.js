@@ -7,6 +7,7 @@
     { href: 'v4-faceted-explorer.html', label: 'V4: Faceted Explorer', id: 'v4' },
     { href: 'detail-standard.html', label: 'Detail 1: Standard', id: 'd1' },
     { href: 'detail-interactive.html', label: 'Detail 2: Interactive TOC', id: 'd2' },
+    { href: 'wp-admin-pods-demo.html', label: 'WP Admin: Add New', id: 'wp' },
     { href: 'automation-blueprint.html', label: 'Automation & Pods Plan', id: 'bp' },
   ];
 
