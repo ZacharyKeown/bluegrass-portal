@@ -341,10 +341,10 @@
               <span class="sum-chevron" aria-hidden="true">&#9654;</span>
             </summary>
             <div class="doc-body">
-              <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                ${subjItems.map(t => `<span class="chip chip-static">${escapeHtml(t)}</span>`).join('')}
-              </div>
-              <p style="font-size:12.5px; color:var(--text-soft); margin-top:10px;"><em>${rec.subjects.length ? (rec.subjects_style === 'linked' ? 'Extracted from linked subject headings.' : 'Extracted from plain-text Subject Headings on the live page.') : 'Auto-suggested preview tags — original page had no Subject Headings section.'}</em></p>
+              <ul class="subj-columns">
+                ${subjItems.map(t => `<li>${escapeHtml(t)}</li>`).join('')}
+              </ul>
+              <p style="font-size:12.5px; color:var(--text-soft); margin-top:12px;"><em>${rec.subjects.length ? (rec.subjects_style === 'linked' ? 'Extracted from linked subject headings.' : 'Extracted from plain-text Subject Headings on the live page.') : 'Auto-suggested preview tags — original page had no Subject Headings section.'}</em></p>
             </div>
           </details>
 
